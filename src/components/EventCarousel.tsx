@@ -11,6 +11,8 @@ import eve2 from '../assets/images/eve2.jpg';
 import eve4 from '../assets/images/IMG_7481 (1).jpg';
 import eve1 from '../assets/images/IMG_7370.jpg';
 import eve5 from '../assets/images/IMG_7454.jpg';
+  
+
 
 const EventCarousel = () => {
   const eventImages = [

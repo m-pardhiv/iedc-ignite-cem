@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Bell, User, LogOut, Home,
   Star, ChevronRight, Rocket, Zap, Users,
-  Settings, Award
+  Settings, Award, Briefcase
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/Intergrations/supabase/client";

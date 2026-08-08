@@ -41,6 +41,17 @@ const Events = () => {
       type: "Networking",
       isPast: true,
     },
+        {
+      id: 4,
+      title: "SMART INDIA HAKATHON 2026",
+      date: "Coming Soon",
+      time: "10:00 AM",
+      location: "seminar hall",
+      participants: "6 Members per Team (Atleast one female candidate is mandatory)",
+      description: "A national-level hackathon where innovative teams collaborate to solve real-world challenges using technology.",
+      type: "HACKATHON",
+      isPast: false,
+    },
   ];
 
   const typeColors: Record<string, string> = {
@@ -75,23 +86,8 @@ const Events = () => {
           </p>
         </motion.div>
 
-        {/* Past Events Gallery */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.7 }}
-          className="mb-20"
-        >
-          <h3 className="text-2xl font-bold text-center mb-3">
-            Past Events <span className="text-orange-500">Gallery</span>
-          </h3>
-          <p className="text-center text-white/50 mb-10 text-sm">A glimpse of our community in action</p>
-          <EventCarousel />
-        </motion.div>
-
         {/* Event Cards */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-24">
           {upcomingEvents.map((event, index) => (
             <motion.div
               key={event.id}
@@ -149,10 +145,34 @@ const Events = () => {
           ))}
         </div>
 
+        {/* Past Events Gallery */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.7 }}
+          className="mb-0"
+        >
+          <h3 className="text-2xl font-bold text-center mb-3">
+            Past Events <span className="text-orange-500">Gallery</span>
+          </h3>
+          <p className="text-center text-white/50 mb-10 text-sm">A glimpse of our community in action</p>
+          <EventCarousel />
+          
+          <div className="text-center mt-10">
+            <button
+              onClick={() => navigate("/past-events")}
+              className="inline-flex items-center gap-2 px-6 py-3 bg-orange-500/10 border border-orange-500/30 text-orange-400 text-sm font-semibold rounded-xl hover:bg-orange-500 hover:text-black hover:border-orange-500 transition-all duration-300 shadow-lg hover:shadow-orange-500/15"
+            >
+              View Detailed Past Events
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </motion.div>
+
       </div>
     </section>
   );
 };
 
 export default Events;
-

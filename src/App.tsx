@@ -11,6 +11,7 @@ import Index from "./pages/index";
 import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Dashboard from "./pages/dashboard";
+import PastEvents from "./pages/PastEvents";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -35,6 +36,7 @@ const App = () => {
                 <Route path="/register" element={<Register />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/past-events" element={<PastEvents />} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
