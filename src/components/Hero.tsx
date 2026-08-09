@@ -63,7 +63,7 @@ const FloatingShapes = ({ mouseX, mouseY }: { mouseX: MotionValue<number>; mouse
       </motion.div>
 
       <motion.div
-        className="absolute bottom-32 left-1/4 w-12 h-12 rounded-full opacity-70 pointer-events-none"
+        className="absolute bottom-12 left-12 w-12 h-12 rounded-full opacity-70 pointer-events-none"
         style={{ background: "#8B5CF6", border: "3px solid #1E293B", zIndex: 0, x: x3, y: y3 }}
       >
         <motion.div className="w-full h-full" animate={{ y: [0, 10, 0], rotate: [0, -15, 0] }} transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut", delay: 1.2 }} />
@@ -119,9 +119,9 @@ const Hero = () => {
   };
 
   const stats = [
-    { val: "50+", label: "Partners", color: "#8B5CF6" },
-    { val: "85%", label: "Success Rate", color: "#F472B6" },
-    { val: "₹50k+", label: "Funded", color: "#34D399" },
+    { val: "✨", label: "Innovation", color: "#8B5CF6" },
+    { val: "🚀", label: "Entrepreneurship", color: "#F472B6" },
+    { val: "🤝", label: "Community", color: "#34D399" },
   ];
 
   // Entrance animation on mount
