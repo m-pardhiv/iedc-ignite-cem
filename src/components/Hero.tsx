@@ -1,169 +1,335 @@
-import React, { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import React, { useEffect, useRef } from "react";
+import { ArrowRight, Rocket } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import Prism from "./Prism";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { motion, useMotionValue, useSpring, useTransform, useScroll, MotionValue } from "framer-motion";
+import FireMascot from "./FireMascot";
 
-/* ─── Typewriter ────────────────────────────────────────────────── */
-function Typewriter({ text, delay = 0 }: { text: string; delay?: number }) {
-  const [displayed, setDisplayed] = useState("");
-  const [started, setStarted] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setStarted(true), delay);
-    return () => clearTimeout(t);
-  }, [delay]);
-  useEffect(() => {
-    if (!started) return;
-    if (displayed.length >= text.length) return;
-    const t = setTimeout(() => setDisplayed(text.slice(0, displayed.length + 1)), 30);
-    return () => clearTimeout(t);
-  }, [started, displayed, text]);
+gsap.registerPlugin(ScrollTrigger);
+
+/* ── Floating decorative shapes with mouse & scroll parallax ── */
+const FloatingShapes = ({ mouseX, mouseY }: { mouseX: MotionValue<number>; mouseY: MotionValue<number> }) => {
+  const { scrollY } = useScroll();
+  
+  // Parallax configurations
+  const springCfg = { damping: 25, stiffness: 120 };
+  
+  // Big Yellow Circle
+  const x1 = useSpring(useTransform(mouseX, [-1, 1], [-50, 50]), springCfg);
+  const my1 = useSpring(useTransform(mouseY, [-1, 1], [-50, 50]), springCfg);
+  const sy1 = useTransform(scrollY, [0, 800], [0, -150]);
+  const y1 = useTransform(() => my1.get() + sy1.get());
+
+  // Pink Circle
+  const x2 = useSpring(useTransform(mouseX, [-1, 1], [40, -40]), springCfg);
+  const my2 = useSpring(useTransform(mouseY, [-1, 1], [40, -40]), springCfg);
+  const sy2 = useTransform(scrollY, [0, 800], [0, -80]);
+  const y2 = useTransform(() => my2.get() + sy2.get());
+
+  // Purple Circle
+  const x3 = useSpring(useTransform(mouseX, [-1, 1], [-30, 30]), springCfg);
+  const my3 = useSpring(useTransform(mouseY, [-1, 1], [30, -30]), springCfg);
+  const sy3 = useTransform(scrollY, [0, 800], [0, -120]);
+  const y3 = useTransform(() => my3.get() + sy3.get());
+
+  // Green Triangle
+  const x4 = useSpring(useTransform(mouseX, [-1, 1], [60, -60]), springCfg);
+  const my4 = useSpring(useTransform(mouseY, [-1, 1], [-60, 60]), springCfg);
+  const sy4 = useTransform(scrollY, [0, 800], [0, -200]);
+  const y4 = useTransform(() => my4.get() + sy4.get());
+
+  // Small Yellow Square
+  const x5 = useSpring(useTransform(mouseX, [-1, 1], [-20, 20]), springCfg);
+  const my5 = useSpring(useTransform(mouseY, [-1, 1], [20, -20]), springCfg);
+  const sy5 = useTransform(scrollY, [0, 800], [0, -60]);
+  const y5 = useTransform(() => my5.get() + sy5.get());
+
   return (
-    <span>
-      {displayed}
-      <span className="animate-pulse text-orange-500">|</span>
-    </span>
-  );
-}
+    <>
+      <motion.div
+        className="absolute -top-8 -left-16 w-72 h-72 rounded-full opacity-60 pointer-events-none"
+        style={{ background: "#FBBF24", zIndex: 0, x: x1, y: y1 }}
+      >
+        <motion.div className="w-full h-full" animate={{ scale: [1, 1.05, 1], rotate: [0, 5, 0] }} transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }} />
+      </motion.div>
 
-/* ─── Main component ────────────────────────────────────────────── */
+      <motion.div
+        className="absolute top-24 right-8 w-20 h-20 rounded-full opacity-80 pointer-events-none"
+        style={{ background: "#F472B6", border: "3px solid #1E293B", zIndex: 0, x: x2, y: y2 }}
+      >
+        <motion.div className="w-full h-full" animate={{ y: [0, -12, 0] }} transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut", delay: 0.8 }} />
+      </motion.div>
+
+      <motion.div
+        className="absolute bottom-32 left-1/4 w-12 h-12 rounded-full opacity-70 pointer-events-none"
+        style={{ background: "#8B5CF6", border: "3px solid #1E293B", zIndex: 0, x: x3, y: y3 }}
+      >
+        <motion.div className="w-full h-full" animate={{ y: [0, 10, 0], rotate: [0, -15, 0] }} transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut", delay: 1.2 }} />
+      </motion.div>
+
+      <motion.div
+        className="absolute bottom-8 right-12 w-0 h-0 opacity-70 pointer-events-none"
+        style={{
+          borderLeft: "20px solid transparent",
+          borderRight: "20px solid transparent",
+          borderBottom: "36px solid #34D399",
+          zIndex: 0,
+          x: x4, y: y4
+        }}
+      >
+        <motion.div className="w-full h-full" animate={{ rotate: [0, 12, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", delay: 0.4 }} />
+      </motion.div>
+
+      <motion.div
+        className="absolute top-1/2 left-8 w-10 h-10 rotate-12 opacity-60 pointer-events-none"
+        style={{ background: "#FBBF24", border: "2px solid #1E293B", zIndex: 0, x: x5, y: y5 }}
+      >
+        <motion.div className="w-full h-full" animate={{ rotate: [12, 25, 12] }} transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 2 }} />
+      </motion.div>
+    </>
+  );
+};
+
+
+
 const Hero = () => {
   const navigate = useNavigate();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const subRef = useRef<HTMLParagraphElement>(null);
+  const btnsRef = useRef<HTMLDivElement>(null);
+  const pillRowRef = useRef<HTMLDivElement>(null);
 
-  const stagger = {
-    hidden: {},
-    show: { transition: { staggerChildren: 0.13 } },
+  // Mouse tracking for parallax
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    const { clientX, clientY } = e;
+    const x = (clientX / window.innerWidth - 0.5) * 2;
+    const y = (clientY / window.innerHeight - 0.5) * 2;
+    mouseX.set(x);
+    mouseY.set(y);
   };
-  const fadeUp = {
-    hidden: { opacity: 0, y: 50 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] } },
+
+  const handleMouseLeave = () => {
+    mouseX.set(0);
+    mouseY.set(0);
   };
+
+  const stats = [
+    { val: "50+", label: "Partners", color: "#8B5CF6" },
+    { val: "85%", label: "Success Rate", color: "#F472B6" },
+    { val: "₹50k+", label: "Funded", color: "#34D399" },
+  ];
+
+  // Entrance animation on mount
+  useEffect(() => {
+    const tl = gsap.timeline({ delay: 0.1 });
+
+    if (headingRef.current)
+      tl.fromTo(headingRef.current, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" });
+
+    if (subRef.current)
+      tl.fromTo(subRef.current, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, "-=0.4");
+
+    if (btnsRef.current)
+      tl.fromTo(btnsRef.current, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, "-=0.35");
+
+    if (pillRowRef.current) {
+      tl.fromTo(
+        pillRowRef.current.children,
+        { opacity: 0, y: 16, scale: 0.85 },
+        {
+          opacity: 1, y: 0, scale: 1,
+          duration: 0.5,
+          stagger: 0.1,
+          ease: "elastic.out(1.2, 0.6)",
+        },
+        "-=0.2"
+      );
+    }
+
+    return () => { tl.kill(); };
+  }, []);
 
   return (
     <section
       id="home"
-      className="relative min-h-screen flex items-center bg-[#0a0a0a] overflow-hidden"
+      className="relative min-h-screen flex items-center overflow-hidden pt-20"
+      style={{ background: "#FFFDF5" }}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
     >
-      {/* ── Layered backgrounds ── */}
-      {/* Prism WebGL background */}
-      <div className="absolute inset-0 pointer-events-none" style={{ opacity: 0.55 }}>
-        <Prism
-          height={3.5}
-          baseWidth={5.5}
-          animationType="rotate"
-          glow={1}
-          noise={0}
-          transparent
-          scale={3.6}
-          hueShift={0}
-          colorFrequency={1}
-          hoverStrength={2}
-          inertia={0.05}
-          bloom={1}
-          timeScale={0.5}
-        />
-      </div>
-      {/* Scan lines */}
-      <div className="absolute inset-0 scanlines pointer-events-none" />
-      {/* Dark centre vignette so text stays readable */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#0a0a0a_80%)] pointer-events-none" />
-      {/* Top edge light bar */}
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-orange-500/60 to-transparent" />
+      {/* Background dot grid */}
+      <div className="absolute inset-0 dot-pattern opacity-50 pointer-events-none" />
 
-      {/* ── Content ── */}
-      <div className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-20">
-        <motion.div
-          variants={stagger}
-          initial="hidden"
-          animate="show"
-          className="flex flex-col items-center text-center"
-        >
-          {/* System label */}
-          <motion.div variants={fadeUp} className="flex items-center gap-3 mb-8 justify-center">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded border border-orange-500/40 bg-orange-500/8 text-orange-400 text-xs font-mono tracking-widest uppercase">
-              <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse" />
-              IEDC // Venture Hub
-            </span>
-          </motion.div>
+      {/* Floating decorative shapes */}
+      <FloatingShapes mouseX={mouseX} mouseY={mouseY} />
 
-          {/* Headline */}
-          <motion.h1
-            variants={fadeUp}
-            className="text-6xl sm:text-7xl lg:text-8xl xl:text-[6.5rem] font-black leading-[0.95] tracking-tight mb-4"
-          >
-            <span className="block text-white/90">BUILD THE</span>
-            <span className="block text-orange-500 glow-text glitch-line mt-1" data-text="FUTURE">
-              FUTURE
-            </span>
-            <span className="block text-white/80 text-5xl sm:text-6xl lg:text-7xl xl:text-8xl mt-1">
-              FROM HERE.
-            </span>
-          </motion.h1>
+      <div className="relative z-10 w-full max-w-6xl mx-auto px-6 lg:px-8 py-16 pointer-events-none">
+        <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-16 pointer-events-auto">
 
-          {/* Decorative line */}
-          <motion.div variants={fadeUp} className="flex items-center justify-center gap-3 my-6">
-            <div className="w-2 h-0.5 bg-orange-500/25" />
-            <div className="w-4 h-0.5 bg-orange-500/50" />
-            <div className="w-12 h-0.5 bg-orange-500" />
-            <div className="w-4 h-0.5 bg-orange-500/50" />
-            <div className="w-2 h-0.5 bg-orange-500/25" />
-          </motion.div>
-
-          {/* Typewriter sub */}
-          <motion.p
-            variants={fadeUp}
-            className="text-base sm:text-lg text-white/50 font-mono leading-relaxed mb-10 max-w-2xl"
-          >
-            <Typewriter
-              text="Where innovative ideas transform into successful startups. Hackathons, ideathons, mentorship & real-world startup fuel."
-              delay={900}
-            />
-          </motion.p>
-
-          {/* CTA buttons */}
-          <motion.div variants={fadeUp} className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-14">
-            <motion.button
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={() => navigate("/register")}
-              className="group relative flex items-center justify-center gap-2 px-8 py-3.5 bg-orange-500 text-black font-bold rounded-lg text-base overflow-hidden"
+          {/* Left: Text Content */}
+          <div className="flex-1 text-center lg:text-left">
+            {/* Label pill */}
+            <motion.div
+              className="inline-flex items-center gap-2 mb-6 cursor-pointer"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              whileHover={{ scale: 1.05, rotate: -2 }}
+              transition={{ duration: 0.5, ease: [0.34, 1.56, 0.64, 1] }}
             >
-              <span className="absolute inset-0 translate-x-[-100%] group-hover:translate-x-[100%] bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 ease-in-out" />
-              Join Our Community
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </motion.button>
+              <span
+                className="px-4 py-1.5 text-xs font-bold tracking-widest uppercase rounded-full border-2 border-[#1E293B] shadow-pop-sm transition-colors hover:bg-[#8B5CF6] hover:text-white"
+                style={{ background: "#FBBF24", fontFamily: "'Outfit', sans-serif" }}
+              >
+                ✦ IEDC Venture Hub
+              </span>
+            </motion.div>
 
-            <motion.button
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={() => document.getElementById("events")?.scrollIntoView({ behavior: "smooth" })}
-              className="group flex items-center justify-center gap-2 px-8 py-3.5 border border-white/15 text-white/80 font-semibold rounded-lg text-base hover:border-orange-500/60 hover:text-orange-400 hover:bg-orange-500/5 transition-all"
+            {/* Main headline */}
+            <h1
+              ref={headingRef}
+              className="text-5xl sm:text-6xl lg:text-7xl xl:text-8xl font-extrabold leading-[0.95] tracking-tight mb-6"
+              style={{ fontFamily: "'Outfit', sans-serif", color: "#1E293B" }}
             >
-              Explore Events
-            </motion.button>
-          </motion.div>
+              Build the{" "}
+              <motion.span 
+                className="relative inline-block cursor-default"
+                whileHover={{ scale: 1.05, originX: 0 }}
+                transition={{ type: "spring", stiffness: 300, damping: 10 }}
+              >
+                <span style={{ color: "#8B5CF6" }}>Future</span>
+                {/* Squiggle underline */}
+                <svg
+                  className="absolute -bottom-3 left-0 w-full"
+                  viewBox="0 0 220 12"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <motion.path
+                    d="M2 9 C 30 3, 60 11, 90 5 C 120 -1, 150 10, 180 5 C 200 2, 210 8, 218 6"
+                    stroke="#F472B6"
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                    initial={{ pathLength: 0, opacity: 0 }}
+                    animate={{ pathLength: 1, opacity: 1 }}
+                    transition={{ duration: 0.8, delay: 0.6, ease: "easeOut" }}
+                  />
+                </svg>
+              </motion.span>
+              <br />
+              From Here.
+            </h1>
 
-        </motion.div>
+            {/* Sub-text */}
+            <p
+              ref={subRef}
+              className="text-lg sm:text-xl leading-relaxed mb-8 max-w-lg mx-auto lg:mx-0"
+              style={{ color: "#64748B", fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+            >
+              Where innovative ideas become successful startups.
+              Hackathons, mentorship, and real-world startup fuel
+              for the{" "}
+              <span className="font-bold" style={{ color: "#1E293B" }}>
+                next generation of founders.
+              </span>
+            </p>
 
-        {/* ── Scroll indicator ── */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 2.5 }}
-          className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-white/25 text-xs font-mono"
-        >
-          <span>scroll</span>
-          <motion.div
-            animate={{ y: [0, 6, 0] }}
-            transition={{ duration: 1.5, repeat: Infinity }}
-          >
-            <ChevronDown className="w-4 h-4" />
-          </motion.div>
-        </motion.div>
+            {/* CTA Buttons */}
+            <div
+              ref={btnsRef}
+              className="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start"
+            >
+              <motion.button
+                onClick={() => navigate("/register")}
+                whileHover={{ y: -4, scale: 1.02, boxShadow: "8px 8px 0 #1E293B" }}
+                whileTap={{ scale: 0.95 }}
+                className="btn-candy text-base px-7 py-3.5"
+              >
+                Join Our Community
+                <motion.span 
+                  className="w-7 h-7 bg-white rounded-full flex items-center justify-center"
+                  whileHover={{ x: 3 }}
+                >
+                  <ArrowRight size={14} style={{ color: "#8B5CF6" }} />
+                </motion.span>
+              </motion.button>
+
+              <motion.button
+                onClick={() => document.getElementById("events")?.scrollIntoView({ behavior: "smooth" })}
+                whileHover={{ backgroundColor: "#FBBF24", y: -4, scale: 1.02, boxShadow: "8px 8px 0 #1E293B" }}
+                whileTap={{ scale: 0.95 }}
+                className="btn-outline text-base px-7 py-3.5"
+              >
+                Explore Events
+              </motion.button>
+            </div>
+
+            {/* Social proof pill row */}
+            <div
+              ref={pillRowRef}
+              className="flex flex-wrap items-center gap-3 mt-8 justify-center lg:justify-start"
+            >
+              {stats.map((item) => (
+                <motion.div
+                  key={item.label}
+                  whileHover={{ y: -4, scale: 1.1, rotate: Math.random() > 0.5 ? 2 : -2 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 17 }}
+                  className="flex items-center gap-2 px-4 py-2 rounded-full border-2 border-[#1E293B] bg-white shadow-pop-sm cursor-default"
+                >
+                  <span className="font-extrabold text-sm" style={{ color: item.color, fontFamily: "'Outfit', sans-serif" }}>
+                    {item.val}
+                  </span>
+                  <span className="text-xs font-semibold" style={{ color: "#64748B" }}>
+                    {item.label}
+                  </span>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+
+          {/* Right: Media Frame (Video + Mascot) */}
+          <div className="w-full lg:w-[50%] flex flex-col md:flex-row items-center justify-center lg:justify-end gap-4 cursor-pointer z-10 relative mt-10 lg:mt-0">
+            
+            {/* The Video */}
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.8, x: 50, rotate: 2 }}
+              animate={{ opacity: 1, scale: 1, x: 0, rotate: -2 }}
+              whileHover={{ rotate: 0, scale: 1.02 }}
+              transition={{ duration: 0.8, ease: "easeOut", delay: 0.4 }}
+              className="relative w-[280px] sm:w-[320px] aspect-[9/16] rounded-3xl overflow-hidden border-4 border-[#1E293B] shadow-[8px_8px_0_#FBBF24] z-10 bg-[#1E293B] lg:translate-x-8"
+            >
+              <video 
+                src="/src/assets/videos/hero-video.mp4" 
+                autoPlay={true} 
+                loop={true} 
+                muted={true} 
+                playsInline={true}
+                onEnded={(e) => {
+                  const target = e.target as HTMLVideoElement;
+                  target.play();
+                }}
+                className="w-full h-full object-cover"
+              />
+            </motion.div>
+
+            {/* The Mascot (Hidden as requested) */}
+            {/* 
+            <motion.div 
+              initial={{ opacity: 0, x: -30, y: 30 }}
+              animate={{ opacity: 1, x: 0, y: 0 }}
+              transition={{ duration: 0.8, ease: "easeOut", delay: 0.6 }}
+              className="w-48 md:w-60 -mt-16 md:mt-auto md:-ml-20 z-20"
+            >
+              <FireMascot />
+            </motion.div>
+            */}
+
+          </div>
+        </div>
       </div>
-
-      {/* ── Bottom fade ── */}
-      <div className="absolute bottom-0 left-0 right-0 h-48 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/60 to-transparent pointer-events-none" />
     </section>
   );
 };

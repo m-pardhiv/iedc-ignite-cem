@@ -1,337 +1,191 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Target, Award, Globe, Zap, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { motion } from 'framer-motion';
+import { pastEventsData } from '@/lib/eventsData';
+import { ThreeDMarquee } from "@/components/ui/3d-marquee";
 
-import img2 from '../assets/images/eve2.webp';
-import img3 from '../assets/images/eve3.webp';
-import img5 from '../assets/images/IMG_7368.webp';
-import img6 from '../assets/images/IMG_7374.webp';
-import img7 from '../assets/images/IMG_7370.webp';
-import img8 from '../assets/images/IMG_7454.webp';
+gsap.registerPlugin(ScrollTrigger);
 
-/* ─── Animated counter ──────────────────────────────────────────── */
-import { animate } from 'framer-motion';
-function Counter({ to, suffix = "" }: { to: number | string; suffix?: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    if (typeof to === 'string') { node.textContent = to; return; }
-    const ctrl = animate(0, to, {
-      duration: 2, ease: "easeOut",
-      onUpdate: (v) => { node.textContent = Math.round(v) + suffix; },
-    });
-    return () => ctrl.stop();
-  }, [to, suffix]);
-  return <span ref={ref}>0{suffix}</span>;
-}
+const isMobile = () =>
+  typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches;
 
-/* ─── Cylinder Carousel ─────────────────────────────────────────── */
-// Use only confirmed-working images; duplicates fill slots until real photos are added
-const IMAGES = [
-  img5, img2, img3, img6, img7, img8, img2, img3,
-];
-
-const TOTAL = IMAGES.length;
-const CARD_W = 260;
-const CARD_H = 195;
-const RADIUS = 340;
-const ANGLE  = 360 / TOTAL;
-
-function RoundCarousel() {
-  const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
-
-  const next = useCallback(() => setActive(p => (p + 1) % TOTAL), []);
-  const prev = useCallback(() => setActive(p => (p - 1 + TOTAL) % TOTAL), []);
-
-  useEffect(() => {
-    if (paused) return;
-    const t = setInterval(next, 3200);
-    return () => clearInterval(t);
-  }, [paused, next]);
-
-  /* How far each card is from the front (0 = front, up to TOTAL/2 = back) */
-  const dist = (i: number) => {
-    const d = ((i - active) % TOTAL + TOTAL) % TOTAL;
-    return Math.min(d, TOTAL - d);
-  };
-
-  return (
-    <div
-      className="relative flex flex-col items-center select-none"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
-      {/* Perspective viewport */}
-      <div
-        style={{
-          width: `${CARD_W}px`,
-          height: `${CARD_H + 48}px`,
-          perspective: '1100px',
-          perspectiveOrigin: '50% 50%',
-          overflow: 'visible',
-        }}
-      >
-        {/* The cylinder — only this rotates */}
-        <div
-          style={{
-            width: `${CARD_W}px`,
-            height: `${CARD_H}px`,
-            position: 'relative',
-            transformStyle: 'preserve-3d',
-            transform: `rotateY(${-active * ANGLE}deg)`,
-            transition: 'transform 0.75s cubic-bezier(0.32, 0.72, 0, 1)',
-            willChange: 'transform',
-          }}
-        >
-          {IMAGES.map((img, i) => {
-            const d = dist(i);
-            const isActive = d === 0;
-
-            return (
-              <div
-                key={i}
-                onClick={() => setActive(i)}
-                style={{
-                  position: 'absolute',
-                  width: `${CARD_W}px`,
-                  height: `${CARD_H}px`,
-                  transform: `rotateY(${i * ANGLE}deg) translateZ(${RADIUS}px)`,
-                  backfaceVisibility: 'hidden',
-                  cursor: 'pointer',
-                }}
-              >
-                <div
-                  className="relative w-full h-full rounded-2xl overflow-hidden"
-                  style={{
-                    transition: 'opacity 0.5s ease, box-shadow 0.5s ease',
-                    boxShadow: isActive
-                      ? '0 0 28px rgba(255,106,0,0.2), 0 0 0 1.5px rgba(255,106,0,0.5)'
-                      : '0 0 0 1px rgba(0,0,0,0.1)',
-                  }}
-                >
-                  <img
-                    src={img}
-                    alt="IEDC event"
-                    className="w-full h-full object-cover"
-                    draggable={false}
-                    loading="lazy"
-                    onError={(e) => {
-                      const el = e.currentTarget;
-                      if (!el.dataset.fallback) {
-                        el.dataset.fallback = '1';
-                        el.src = img8;
-                      }
-                    }}
-                  />
-
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Controls */}
-      <div className="flex items-center gap-5 mt-4">
-        <button
-          onClick={prev}
-          className="w-8 h-8 flex items-center justify-center rounded-full border border-white/15 text-white/50 hover:border-orange-500/60 hover:text-orange-400 transition-all"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-
-        <div className="flex gap-2">
-          {IMAGES.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => setActive(i)}
-              className={`rounded-full transition-all duration-300 ${
-                i === active ? 'w-6 h-2 bg-orange-500' : 'w-2 h-2 bg-white/20 hover:bg-white/40'
-              }`}
-            />
-          ))}
-        </div>
-
-        <button
-          onClick={next}
-          className="w-8 h-8 flex items-center justify-center rounded-full border border-white/15 text-white/50 hover:border-orange-500/60 hover:text-orange-400 transition-all"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
-
-      <p className="mt-2 text-[11px] font-mono text-white/25 tracking-widest">
-        {String(active + 1).padStart(2, '0')} / {String(TOTAL).padStart(2, '0')}
-      </p>
-    </div>
-  );
-}
-
-/* ─── Main component ────────────────────────────────────────────── */
 const About = () => {
-  const features = [
-    {
-      icon: Target,
-      title: "Mission-Driven",
-      description: "Empowering students to transform innovative ideas into successful ventures through mentorship and resources."
-    },
-    {
-      icon: Award,
-      title: "Excellence",
-      description: "Recognized nationally for our contribution to the startup ecosystem and entrepreneurship education."
-    },
-    {
-      icon: Globe,
-      title: "Network",
-      description: "Connect with industry experts, successful entrepreneurs, and like-minded innovators."
-    },
-    {
-      icon: Zap,
-      title: "Innovation",
-      description: "Cutting-edge programs, workshops, and events that spark creativity and entrepreneurial thinking."
-    }
-  ];
-
   const stats = [
-    { value: 2,   suffix: "",    label: "Startups Incubated" },
-    { value: "₹50k+", suffix: "", label: "Funding Facilitated" },
-    { value: 85,  suffix: "%",   label: "Success Rate" },
-    { value: 50,  suffix: "+",   label: "Industry Partners" },
+    { value: '02',    label: 'Startups Incubated',  bg: '#EDE9FE', from: { x: -60, y: 40, rotate: -8  } },
+    { value: '₹50k+', label: 'Funding Facilitated', bg: '#FDF2FF', from: { x: 60,  y: 60, rotate:  6  } },
+    { value: '85%',   label: 'Success Rate',         bg: '#ECFDF5', from: { x: -40, y: 80, rotate: -5  } },
+    { value: '50+',   label: 'Industry Partners',    bg: '#FFFBEB', from: { x: 50,  y: 50, rotate:  10 } },
   ];
 
-  const fadeUp = {
-    hidden: { opacity: 0, y: 40 },
-    show:   { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] } },
-  };
+  const statRefs  = useRef<(HTMLDivElement | null)[]>([]);
+  const headRef   = useRef<HTMLDivElement>(null);
+  const bodyRef   = useRef<HTMLDivElement>(null);
+
+  const labelRef   = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const mobile = isMobile();
+
+    // Label fade
+    if (labelRef.current) {
+      gsap.fromTo(labelRef.current,
+        { opacity: 0, x: -30 },
+        { opacity: 1, x: 0, duration: 0.6, ease: 'power2.out',
+          scrollTrigger: { trigger: labelRef.current, start: 'top 85%', toggleActions: 'play none none reverse' }
+        }
+      );
+    }
+
+    // Heading + body
+    [headRef, bodyRef].forEach((ref, j) => {
+      if (!ref.current) return;
+      gsap.fromTo(ref.current,
+        { opacity: 0, y: 30 },
+        { opacity: 1, y: 0, duration: 0.7, delay: j * 0.12, ease: 'power3.out',
+          scrollTrigger: { trigger: ref.current, start: 'top 85%', toggleActions: 'play none none reverse' }
+        }
+      );
+    });
+
+    // StatCards — entrance animation
+    if (statRefs.current.length) {
+      gsap.fromTo(statRefs.current,
+        { 
+          y: mobile ? 40 : 80, 
+          opacity: 0, 
+          scale: 0.8,
+          rotate: (i) => stats[i].from.rotate * 0.5 
+        },
+        {
+          y: 0,
+          opacity: 1,
+          scale: 1,
+          rotate: 0,
+          duration: 0.8,
+          stagger: 0.1,
+          ease: 'back.out(1.2)',
+          scrollTrigger: {
+            trigger: statRefs.current[0]?.parentElement,
+            start: 'top 85%',
+            toggleActions: 'play none none reverse',
+          }
+        }
+      );
+    }
+
+    // Prepare masonry items
+    const masonryItems = pastEventsData.flatMap(event => event.galleryImages).map((g) => ({
+      id:     g.id,
+      img:    g.img,
+      height: g.height,
+      title:  g.title,
+    }));
+
+    return () => {
+      ScrollTrigger.getAll().forEach(t => t.kill());
+    };
+  }, []);
 
   return (
-    <section id="about" className="py-28 bg-[#0a0a0a] relative overflow-hidden">
-      {/* Backgrounds */}
-      <div className="absolute inset-0 hex-grid-bg opacity-20 pointer-events-none" />
-      <div className="absolute inset-0 scanlines pointer-events-none" />
-      <div className="absolute -top-32 -right-32 w-[500px] h-[500px] rounded-full bg-orange-500/8 blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-0 -left-32 w-[400px] h-[400px] rounded-full bg-orange-600/6 blur-[100px] pointer-events-none" />
-      {/* Top edge */}
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-orange-500/30 to-transparent" />
+    <section id="about" className="py-24 relative overflow-hidden" style={{ background: '#FFFDF5' }}>
+      {/* Background accent shapes */}
+      <div
+        className="absolute top-0 right-0 w-64 h-64 rounded-full opacity-30 pointer-events-none"
+        style={{ background: '#F472B6', transform: 'translate(30%, -30%)' }}
+      />
+      <div
+        className="absolute bottom-0 left-0 w-48 h-48 opacity-20 pointer-events-none"
+        style={{ background: '#8B5CF6', transform: 'translate(-30%, 30%)', borderRadius: '30% 70% 70% 30% / 30% 30% 70% 70%' }}
+      />
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 max-w-6xl mx-auto px-6 lg:px-8">
 
-        {/* ── Section header ── */}
-        <motion.div
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true }}
-          variants={fadeUp}
-          className="mb-20"
-        >
-          <div className="flex items-center gap-3 mb-6">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded border border-orange-500/40 bg-orange-500/8 text-orange-400 text-xs font-mono tracking-widest uppercase">
-              <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse" />
-              IEDC // About
-            </span>
-            <span className="h-px flex-1 max-w-xs bg-gradient-to-r from-orange-500/40 to-transparent" />
-          </div>
-
-          <h2 className="text-4xl lg:text-6xl font-black leading-[0.95] tracking-tight">
-            <span className="text-white/90">WHO</span>{" "}
-            <span className="text-orange-500 glitch-line" data-text="WE ARE">WE ARE</span>
-          </h2>
-          <div className="flex items-center gap-3 mt-4">
-            <div className="w-10 h-0.5 bg-orange-500" />
-            <div className="w-4 h-0.5 bg-orange-500/40" />
-          </div>
-        </motion.div>
-
-        {/* ── Main grid ── */}
-        <div className="grid lg:grid-cols-2 gap-16 xl:gap-24 items-center mb-28">
-
-          {/* LEFT: text + stats */}
-          <motion.div
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true }}
-            variants={fadeUp}
-            className="space-y-8"
+        {/* Section label */}
+        <div ref={labelRef} className="flex items-center gap-3 mb-6" style={{ opacity: 0 }}>
+          <span
+            className="px-4 py-1.5 text-xs font-bold tracking-widest uppercase rounded-full border-2 border-[#1E293B]"
+            style={{ background: '#8B5CF6', color: 'white', fontFamily: "'Outfit', sans-serif" }}
           >
-            <p className="text-white/55 text-lg leading-relaxed font-light">
-              Since our inception, IEDC has been at the forefront of promoting entrepreneurship
-              and innovation. We provide a comprehensive ecosystem that includes
-              mentorship, funding opportunities, workspace, and deep industry connections.
-            </p>
-            <p className="text-white/55 text-lg leading-relaxed font-light">
-              Our programs bridge the gap between academic learning and real-world
-              business challenges — ensuring students are equipped to launch ventures that matter.
-            </p>
-
-            {/* Divider */}
-            <div className="flex items-center gap-2 py-2">
-              <div className="h-px flex-1 bg-white/8" />
-              <span className="text-xs font-mono text-orange-500/60 tracking-widest">IMPACT.METRICS</span>
-              <div className="h-px flex-1 bg-white/8" />
-            </div>
-
-            {/* Stats */}
-            <div className="grid grid-cols-2 gap-3">
-              {stats.map((s, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1, duration: 0.6 }}
-                  whileHover={{ y: -3, borderColor: 'rgba(255,106,0,0.45)' }}
-                  className="relative overflow-hidden p-5 rounded-xl bg-white/[0.03] border border-white/8 group transition-all"
-                >
-                  {/* Corner accent */}
-                  <div className="absolute top-0 right-0 w-8 h-8 border-t border-r border-orange-500/20 group-hover:border-orange-500/50 transition-colors rounded-bl-xl" />
-                  <p className="text-2xl font-black text-orange-400 mb-1 tabular-nums">
-                    <Counter to={s.value} suffix={s.suffix} />
-                  </p>
-                  <p className="text-white/45 text-xs uppercase tracking-wider font-mono">{s.label}</p>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-
-          {/* RIGHT: Circular Carousel */}
-          <motion.div
-            initial={{ opacity: 0, x: 50 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
-          >
-            <RoundCarousel />
-          </motion.div>
+            Who We Are
+          </span>
         </div>
 
-        {/* ── Feature cards ── */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
-          {features.map((feature, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1, duration: 0.6 }}
-              whileHover={{ y: -5 }}
-              className="group relative p-6 rounded-xl bg-white/[0.03] border border-white/8 hover:border-orange-500/40 transition-all overflow-hidden"
+        {/* Heading + Body */}
+        <div className="flex flex-col lg:flex-row gap-12 lg:gap-20 items-start mb-16">
+          <div ref={headRef} className="lg:w-1/2" style={{ opacity: 0 }}>
+            <h2
+              className="text-4xl md:text-5xl xl:text-6xl font-extrabold leading-[1.05] tracking-tight mb-0"
+              style={{ fontFamily: "'Outfit', sans-serif", color: '#1E293B' }}
             >
-              {/* top-right glow */}
-              <div className="absolute -top-6 -right-6 w-20 h-20 rounded-full bg-orange-500/0 group-hover:bg-orange-500/10 blur-xl transition-all duration-500" />
-              {/* corner bracket */}
-              <div className="absolute top-0 right-0 w-6 h-6 border-t border-r border-orange-500/0 group-hover:border-orange-500/50 transition-colors" />
+              Driving Real{' '}
+              <span
+                className="px-2 py-0.5 rounded-lg inline-block"
+                style={{ background: '#FBBF24', color: '#1E293B' }}
+              >
+                Impact
+              </span>{' '}
+              for Student Founders
+            </h2>
+          </div>
 
-              <div className="w-11 h-11 rounded-lg bg-orange-500/8 border border-orange-500/20 flex items-center justify-center mb-5 group-hover:bg-orange-500/18 group-hover:border-orange-500/40 transition-all">
-                <feature.icon className="w-5 h-5 text-orange-400" />
-              </div>
-              <div className="w-4 h-0.5 bg-orange-500/40 mb-3 group-hover:w-8 transition-all duration-300" />
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-2">{feature.title}</h3>
-              <p className="text-white/45 text-sm leading-relaxed">{feature.description}</p>
+          <div ref={bodyRef} className="lg:w-1/2 pt-2" style={{ opacity: 0 }}>
+            <p
+              className="text-lg leading-relaxed"
+              style={{ color: '#475569', fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+            >
+              Since our inception, IEDC has been at the forefront of promoting
+              entrepreneurship and innovation at College of Engineering Muttathara.
+              We bridge the gap between academic learning and real-world business
+              challenges — ensuring students are equipped to launch ventures that matter.
+            </p>
+          </div>
+        </div>
+
+        {/* Stats Grid — scattered-to-converge */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-20" style={{ overflow: 'visible' }}>
+          {stats.map((s, i) => (
+            <motion.div
+              key={s.label}
+              ref={(el) => { statRefs.current[i] = el; }}
+              whileHover={{ y: -6, scale: 1.04 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+              className="p-6 rounded-2xl border-2 border-[#1E293B] shadow-pop flex flex-col gap-1"
+              style={{ background: s.bg, willChange: 'transform, opacity' }}
+            >
+              <span
+                className="text-3xl xl:text-4xl font-extrabold leading-none"
+                style={{ fontFamily: "'Outfit', sans-serif", color: '#1E293B' }}
+              >
+                {s.value}
+              </span>
+              <span className="text-xs font-bold uppercase tracking-wider" style={{ color: '#64748B' }}>
+                {s.label}
+              </span>
             </motion.div>
           ))}
         </div>
+
+        {/* Photo Wall (Masonry Gallery) */}
+        {/* Photo Wall (3D Marquee) */}
+        <div className="w-full mt-8">
+          <ThreeDMarquee
+            images={[
+              "/images/leaders/WhatsApp Image 2026-08-08 at 3.08.26 PM.jpeg",
+              "/images/leaders/WhatsApp Image 2026-08-08 at 3.08.27 PM.jpeg",
+              "/images/leaders/WhatsApp Image 2026-08-08 at 3.08.29 PM (1).jpeg",
+              "/images/leaders/WhatsApp Image 2026-08-08 at 3.08.29 PM.jpeg",
+              "/images/leaders/WhatsApp Image 2026-08-08 at 3.08.30 PM (1).jpeg",
+              "/images/leaders/WhatsApp Image 2026-08-08 at 3.08.30 PM.jpeg",
+              "/images/leaders/WhatsApp Image 2026-08-08 at 3.08.31 PM.jpeg",
+              "/images/leaders/WhatsApp Image 2026-08-08 at 3.16.50 PM.jpeg",
+              "/images/leaders/WhatsApp Image 2026-08-08 at 3.16.51 PM.jpeg",
+              "/images/leaders/WhatsApp Image 2026-08-08 at 3.16.52 PM (1).jpeg",
+              "/images/leaders/WhatsApp Image 2026-08-08 at 3.16.52 PM.jpeg"
+            ]}
+          />
+        </div>
+
       </div>
     </section>
   );

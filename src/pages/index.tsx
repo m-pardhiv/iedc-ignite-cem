@@ -6,6 +6,7 @@ import About from '@/components/About';
 import Programs from '@/components/Programs';
 import Events from '@/components/Events';
 import Team from '@/components/Team';
+import Contact from '@/components/Contact';
 import Footer from '@/components/Footer';
 
 const Index = () => {
@@ -14,9 +15,10 @@ const Index = () => {
       <Header />
       <Hero />
       <About />
-      <Programs />
       <Events />
+      <Programs />
       <Team />
+      <Contact />
       <Footer />
     </div>
   );

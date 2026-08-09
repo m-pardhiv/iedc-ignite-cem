@@ -1,75 +1,116 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Twitter, Linkedin, Instagram, Facebook, ArrowRight } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { ArrowRight } from 'lucide-react';
 
 const Footer = () => {
   const [email, setEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
 
-  const socialLinks = [
-    { icon: Twitter,   href: "https://twitter.com/", label: "Twitter" },
-    { icon: Linkedin,  href: "https://linkedin.com/company/", label: "LinkedIn" },
-    { icon: Instagram, href: "https://instagram.com/", label: "Instagram" },
-    { icon: Facebook,  href: "https://facebook.com/", label: "Facebook" },
-  ];
+  const handleSubscribe = () => {
+    if (email.trim()) {
+      setSubscribed(true);
+      setTimeout(() => { setEmail(''); setSubscribed(false); }, 3000);
+    }
+  };
 
   const quickLinks = [
-    { title: "About IEDC",      href: "#about" },
-    { title: "Team",            href: "#team" },
+    { title: "About IEDC", href: "#about" },
+    { title: "Team",       href: "#team" },
+    { title: "Programs",   href: "#programs" },
+    { title: "Events",     href: "#events" },
+    { title: "Contact",    href: "#contact" },
   ];
 
-  const programs = [
-    { title: "Startup Incubation",    href: "#" },
-    { title: "Entrepreneur Bootcamp", href: "#" },
-    { title: "Mentorship Program",    href: "#" },
-    { title: "Tech Innovation Lab",   href: "#" },
+  const socialLinks = [
+    { label: "Twitter",   href: "#", color: "#8B5CF6" },
+    { label: "LinkedIn",  href: "#", color: "#F472B6" },
+    { label: "Instagram", href: "#", color: "#FBBF24" },
   ];
 
   return (
-    <footer className="bg-black border-t border-white/10">
-      {/* Top divider glow line */}
-      <div className="h-px w-full bg-gradient-to-r from-transparent via-orange-500/50 to-transparent" />
+    <footer className="relative overflow-hidden border-t-2 border-[#1E293B]" style={{ background: "#1E293B" }}>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid lg:grid-cols-4 md:grid-cols-2 gap-10">
-          {/* Brand column */}
-          <div className="space-y-6">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center flex-shrink-0">
-                <span className="text-black font-black text-lg" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>I</span>
-              </div>
-              <div>
-                <p className="text-white font-bold text-lg leading-none" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>IEDC</p>
-                <p className="text-white/30 text-xs">Innovation Hub</p>
-              </div>
-            </div>
-            <p className="text-white/40 text-sm leading-relaxed">
+      {/* ── Squiggle divider at very top ── */}
+      <div className="w-full overflow-hidden leading-[0]" style={{ height: "60px", background: "#FFFDF5" }}>
+        <svg
+          viewBox="0 0 1440 60"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          preserveAspectRatio="none"
+          className="w-full h-full"
+        >
+          <path
+            d="M0 30 C 120 10, 240 50, 360 30 C 480 10, 600 50, 720 30 C 840 10, 960 50, 1080 30 C 1200 10, 1320 50, 1440 30 L 1440 60 L 0 60 Z"
+            fill="#1E293B"
+          />
+        </svg>
+      </div>
+
+      {/* BG dot pattern */}
+      <div className="absolute inset-0 dot-pattern opacity-10 pointer-events-none" />
+
+      {/* BG accent circles */}
+      <div
+        className="absolute bottom-0 left-0 w-64 h-64 rounded-full opacity-10 pointer-events-none"
+        style={{ background: "#8B5CF6", transform: "translate(-40%, 40%)" }}
+      />
+      <div
+        className="absolute top-0 right-0 w-48 h-48 rounded-full opacity-10 pointer-events-none"
+        style={{ background: "#F472B6", transform: "translate(40%, -40%)" }}
+      />
+
+      <div className="relative z-10 max-w-6xl mx-auto px-6 lg:px-8 pt-16 pb-10">
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
+
+          {/* Brand */}
+          <div className="lg:col-span-2">
+            <h2
+              className="text-4xl md:text-5xl font-extrabold mb-4 leading-none"
+              style={{ fontFamily: "'Outfit', sans-serif", color: "#FFFDF5" }}
+            >
+              IEDC
+              <br />
+              <span style={{ color: "#FBBF24" }}>Venture Hub.</span>
+            </h2>
+            <p className="text-sm leading-relaxed mb-6 max-w-xs" style={{ color: "#94a3b8", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
               Empowering the next generation of entrepreneurs through innovation, mentorship, and startup support.
             </p>
-            <div className="space-y-3">
-              <div className="flex items-start gap-3 text-white/40">
-                <MapPin className="w-4 h-4 text-orange-500 mt-0.5 flex-shrink-0" />
-                <span className="text-sm">College Of Engineering Muttathara, 695017</span>
-              </div>
-              <div className="flex items-center gap-3 text-white/40">
-                <Mail className="w-4 h-4 text-orange-500 flex-shrink-0" />
-                <a href="mailto:iedccem@gmail.com" className="text-sm hover:text-orange-400 transition-colors">iedccem@gmail.com</a>
-              </div>
+
+            {/* Social links as pill buttons */}
+            <div className="flex flex-wrap gap-3">
+              {socialLinks.map((s) => (
+                <a
+                  key={s.label}
+                  href={s.href}
+                  className="px-4 py-1.5 rounded-full border-2 border-white/20 text-xs font-bold hover:border-white transition-all"
+                  style={{ color: "#FFFDF5", fontFamily: "'Outfit', sans-serif" }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = s.color)}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = "")}
+                >
+                  {s.label}
+                </a>
+              ))}
             </div>
           </div>
 
           {/* Quick Links */}
           <div>
-            <h3 className="text-white font-bold mb-6 text-sm uppercase tracking-widest" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-              Quick Links
+            <h3
+              className="text-xs font-bold tracking-widest uppercase mb-6"
+              style={{ color: "#64748B", fontFamily: "'Outfit', sans-serif" }}
+            >
+              Navigate
             </h3>
             <ul className="space-y-3">
-              {quickLinks.map((link, index) => (
-                <li key={index}>
+              {quickLinks.map((link) => (
+                <li key={link.title}>
                   <a
                     href={link.href}
-                    className="group flex items-center gap-2 text-white/40 hover:text-orange-500 transition-colors duration-200 text-sm"
+                    className="text-sm font-medium transition-colors hover:translate-x-1 inline-flex items-center gap-2"
+                    style={{ color: "#94a3b8", fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                    onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.color = "#FBBF24")}
+                    onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.color = "#94a3b8")}
                   >
-                    <span className="w-0 group-hover:w-3 h-px bg-orange-500 transition-all duration-200 block" />
                     {link.title}
                   </a>
                 </li>
@@ -77,86 +118,62 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* Programs */}
+          {/* Newsletter */}
           <div>
-            <h3 className="text-white font-bold mb-6 text-sm uppercase tracking-widest" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-              Our Programs
+            <h3
+              className="text-xs font-bold tracking-widest uppercase mb-6"
+              style={{ color: "#64748B", fontFamily: "'Outfit', sans-serif" }}
+            >
+              Stay Updated
             </h3>
-            <ul className="space-y-3">
-              {programs.map((program, index) => (
-                <li key={index}>
-                  <a
-                    href={program.href}
-                    className="group flex items-center gap-2 text-white/40 hover:text-orange-500 transition-colors duration-200 text-sm"
-                  >
-                    <span className="w-0 group-hover:w-3 h-px bg-orange-500 transition-all duration-200 block" />
-                    {program.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+            <p className="text-sm mb-5" style={{ color: "#94a3b8" }}>
+              Get the latest events and opportunities in your inbox.
+            </p>
 
-          {/* Newsletter + Social */}
-          <div className="space-y-8">
-            <div>
-              <h3 className="text-white font-bold mb-3 text-sm uppercase tracking-widest" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-                Stay Updated
-              </h3>
-              <p className="text-white/40 text-sm mb-4">
-                Get the latest events and opportunities in your inbox.
-              </p>
-              <div className="flex gap-2">
+            {subscribed ? (
+              <div
+                className="px-4 py-3 rounded-xl border-2 border-[#34D399] text-sm font-bold text-center"
+                style={{ background: "#064e3b20", color: "#34D399", fontFamily: "'Outfit', sans-serif" }}
+              >
+                ✓ Subscribed!
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3">
                 <input
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  placeholder="Your email"
-                  className="flex-1 px-3 py-2.5 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all"
+                  placeholder="your@email.com"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-white/20 bg-white/5 text-white placeholder-white/30 focus:outline-none focus:border-[#8B5CF6] text-sm transition-all"
+                  onKeyDown={e => e.key === 'Enter' && handleSubscribe()}
                 />
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => setEmail('')}
-                  className="px-4 py-2.5 bg-orange-500 hover:bg-orange-400 text-black font-bold rounded-lg text-sm transition-colors duration-200"
+                <button
+                  onClick={handleSubscribe}
+                  className="btn-candy w-full justify-center text-sm py-3"
                 >
-                  <ArrowRight size={16} />
-                </motion.button>
+                  Subscribe
+                  <span className="w-6 h-6 bg-white rounded-full flex items-center justify-center">
+                    <ArrowRight size={12} style={{ color: "#8B5CF6" }} />
+                  </span>
+                </button>
               </div>
-            </div>
-
-            <div>
-              <h3 className="text-white font-bold mb-4 text-sm uppercase tracking-widest" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-                Follow Us
-              </h3>
-              <div className="flex gap-3">
-                {socialLinks.map((social, index) => (
-                  <motion.a
-                    key={index}
-                    href={social.href}
-                    whileHover={{ y: -3, scale: 1.1 }}
-                    className="w-9 h-9 bg-white/5 border border-white/10 hover:border-orange-500/50 hover:bg-orange-500/10 rounded-lg flex items-center justify-center transition-colors duration-200 group"
-                    aria-label={social.label}
-                  >
-                    <social.icon className="w-4 h-4 text-white/40 group-hover:text-orange-500 transition-colors" />
-                  </motion.a>
-                ))}
-              </div>
-            </div>
+            )}
           </div>
         </div>
 
         {/* Bottom bar */}
-        <div className="border-t border-white/10 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-white/30 text-sm">
-            © 2025 IEDC CEM. All rights reserved. Empowering innovation since 2018.
+        <div
+          className="pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4"
+        >
+          <p className="text-xs font-medium" style={{ color: "#64748B", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+            © 2026 IEDC CEM. All rights reserved. Empowering innovation since 2018.
           </p>
-          <div className="flex gap-6 text-sm text-white/30">
-            <a href="#" className="hover:text-orange-500 transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-orange-500 transition-colors">Terms of Service</a>
-            <a href="#" className="hover:text-orange-500 transition-colors">Support</a>
+          <div className="flex gap-6 text-xs font-medium" style={{ color: "#64748B" }}>
+            <a href="#" className="hover:text-white transition-colors">Privacy</a>
+            <a href="#" className="hover:text-white transition-colors">Terms</a>
           </div>
         </div>
+
       </div>
     </footer>
   );
