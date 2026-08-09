@@ -5,6 +5,15 @@ import { motion } from 'framer-motion';
 import { pastEventsData } from '@/lib/eventsData';
 import { ThreeDMarquee } from "@/components/ui/3d-marquee";
 
+// Load all images from both folders dynamically and combine them
+const leadersGlob = import.meta.glob('../../images/leaders in the making/*.{jpeg,jpg,png,webp}', { eager: true, import: 'default' });
+const foundHerGlob = import.meta.glob('../../images/foundher/*.{jpeg,jpg,png,webp}', { eager: true, import: 'default' });
+
+const marqueeImages = [
+  ...(Object.values(leadersGlob) as string[]),
+  ...(Object.values(foundHerGlob) as string[])
+];
+
 gsap.registerPlugin(ScrollTrigger);
 
 const isMobile = () =>
@@ -169,21 +178,7 @@ const About = () => {
         {/* Photo Wall (Masonry Gallery) */}
         {/* Photo Wall (3D Marquee) */}
         <div className="w-full mt-8">
-          <ThreeDMarquee
-            images={[
-              "/images/leaders/WhatsApp Image 2026-08-08 at 3.08.26 PM.jpeg",
-              "/images/leaders/WhatsApp Image 2026-08-08 at 3.08.27 PM.jpeg",
-              "/images/leaders/WhatsApp Image 2026-08-08 at 3.08.29 PM (1).jpeg",
-              "/images/leaders/WhatsApp Image 2026-08-08 at 3.08.29 PM.jpeg",
-              "/images/leaders/WhatsApp Image 2026-08-08 at 3.08.30 PM (1).jpeg",
-              "/images/leaders/WhatsApp Image 2026-08-08 at 3.08.30 PM.jpeg",
-              "/images/leaders/WhatsApp Image 2026-08-08 at 3.08.31 PM.jpeg",
-              "/images/leaders/WhatsApp Image 2026-08-08 at 3.16.50 PM.jpeg",
-              "/images/leaders/WhatsApp Image 2026-08-08 at 3.16.51 PM.jpeg",
-              "/images/leaders/WhatsApp Image 2026-08-08 at 3.16.52 PM (1).jpeg",
-              "/images/leaders/WhatsApp Image 2026-08-08 at 3.16.52 PM.jpeg"
-            ]}
-          />
+          <ThreeDMarquee images={marqueeImages} />
         </div>
 
       </div>
