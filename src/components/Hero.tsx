@@ -5,6 +5,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { motion, useMotionValue, useSpring, useTransform, useScroll, MotionValue } from "framer-motion";
 import FireMascot from "./FireMascot";
+import heroVideo from '../assets/videos/hero-video.mp4';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -302,7 +303,7 @@ const Hero = () => {
               className="relative w-[280px] sm:w-[320px] aspect-[9/16] rounded-3xl overflow-hidden border-4 border-[#1E293B] shadow-[8px_8px_0_#FBBF24] z-10 bg-[#1E293B] lg:translate-x-8"
             >
               <video 
-                src="/src/assets/videos/hero-video.mp4" 
+                src={heroVideo} 
                 autoPlay={true} 
                 loop={true} 
                 muted={true} 

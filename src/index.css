@@ -100,11 +100,15 @@
   *, *::before, *::after {
     @apply border-border;
     scroll-behavior: smooth;
-    cursor: none !important;
   }
   
-  html, body {
-    cursor: none !important;
+  @media (pointer: fine) {
+    *, *::before, *::after {
+      cursor: none !important;
+    }
+    html, body {
+      cursor: none !important;
+    }
   }
 
   body {

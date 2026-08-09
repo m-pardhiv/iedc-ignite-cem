@@ -23,7 +23,7 @@ const CustomCursor = () => {
   // Return a black circle cursor that sits on top of everything
   return (
     <motion.div
-      className="fixed top-0 left-0 w-6 h-6 rounded-full pointer-events-none z-[99999]"
+      className="fixed top-0 left-0 w-6 h-6 rounded-full pointer-events-none z-[99999] hidden md:block"
       style={{
         x: cursorXSpring,
         y: cursorYSpring,
