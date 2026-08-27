@@ -301,9 +301,6 @@ const Contact = () => {
                     >
                       <option>General Inquiry</option>
                       <option>Startup Consultation</option>
-                      <option>Event Registration</option>
-                      <option>Partnership Opportunity</option>
-                      <option>Mentorship Request</option>
                     </select>
                   </div>
 
