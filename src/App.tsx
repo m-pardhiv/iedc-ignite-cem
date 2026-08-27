@@ -15,6 +15,7 @@ import Index from "./pages/index";
 import Login from "./pages/Login";
 import Dashboard from "./pages/dashboard";
 import EventDetail from "./pages/EventDetail";
+import EventsPage from "./pages/EventsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -29,6 +30,7 @@ const AnimatedRoutes = () => {
         <Route path="/register" element={<Navigate to="/#contact" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/events" element={<EventsPage />} />
         <Route path="/events/:slug" element={<EventDetail />} />
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
         <Route path="*" element={<NotFound />} />
