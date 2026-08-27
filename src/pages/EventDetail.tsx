@@ -218,7 +218,7 @@ const EventDetail: React.FC = () => {
                 Sign up for IEDC to get notified about upcoming events and opportunities.
               </p>
               <button
-                onClick={() => navigate('/register')}
+                onClick={() => { navigate('/'); setTimeout(() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }), 300); }}
                 className="w-full flex items-center justify-center gap-2 px-6 py-3 font-bold rounded-full border-2 border-white text-[#8B5CF6] bg-white text-sm transition-all hover:-translate-y-0.5"
                 style={{ fontFamily: "'Outfit', sans-serif" }}
               >

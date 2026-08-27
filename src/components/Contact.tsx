@@ -12,7 +12,7 @@ const Contact = () => {
   const [formData, setFormData] = useState({
     name: '', email: '', subject: 'General Inquiry', message: ''
   });
-  const [submitted, setSubmitted] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
 
   const sectionRef   = useRef<HTMLElement>(null);
   const headRef      = useRef<HTMLDivElement>(null);
@@ -61,13 +61,29 @@ const Contact = () => {
     };
   }, []);
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-    setTimeout(() => {
-      setFormData({ name: '', email: '', subject: 'General Inquiry', message: '' });
-      setSubmitted(false);
-    }, 3000);
+    setStatus('sending');
+    try {
+      const res = await fetch('https://formspree.io/f/meaqjrav', {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          subject: formData.subject,
+          message: formData.message,
+        }),
+      });
+      if (res.ok) {
+        setStatus('success');
+        setFormData({ name: '', email: '', subject: 'General Inquiry', message: '' });
+      } else {
+        setStatus('error');
+      }
+    } catch {
+      setStatus('error');
+    }
   };
 
   const infoCards = [
@@ -183,18 +199,33 @@ const Contact = () => {
               );
             })}
 
-            {/* Join community CTA */}
-            <motion.button
+            {/* Instagram CTA */}
+            <motion.a
               ref={ctaRef}
-              onClick={() => navigate('/register')}
-              whileHover={{ y: -3, backgroundColor: '#FBBF24' }}
+              href="https://www.instagram.com/iedc.ignite/"
+              target="_blank"
+              rel="noopener noreferrer"
+              whileHover={{ y: -3, boxShadow: '6px 6px 0 #1E293B', background: 'linear-gradient(135deg, #F472B6 0%, #8B5CF6 50%, #FBBF24 100%)' }}
               whileTap={{ scale: 0.97 }}
-              className="btn-outline w-full justify-center mt-2"
-              style={{ minHeight: '52px' }}
+              className="flex items-center justify-center gap-3 w-full mt-2 font-bold rounded-full border-2 border-[#1E293B] transition-all duration-200"
+              style={{
+                minHeight: '52px',
+                background: 'linear-gradient(135deg, #E1306C 0%, #833AB4 50%, #F77737 100%)',
+                color: '#FFFFFF',
+                fontFamily: "'Outfit', sans-serif",
+                fontSize: '0.95rem',
+                boxShadow: '4px 4px 0 #1E293B',
+                textDecoration: 'none',
+              }}
             >
-              Join Our Community
-              <ArrowRight size={16} strokeWidth={2.5} />
-            </motion.button>
+              {/* Instagram SVG icon */}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5.5" stroke="white" strokeWidth="2" fill="none"/>
+                <circle cx="12" cy="12" r="4.5" stroke="white" strokeWidth="2" fill="none"/>
+                <circle cx="17.5" cy="6.5" r="1.2" fill="white"/>
+              </svg>
+              Follow on Instagram
+            </motion.a>
           </div>
 
           {/* Right: Contact Form */}
@@ -211,7 +242,7 @@ const Contact = () => {
                 Send a Message
               </h3>
 
-              {submitted ? (
+              {status === 'success' ? (
                 <div
                   className="flex flex-col items-center justify-center py-16 gap-4 text-center"
                 >
@@ -288,11 +319,18 @@ const Contact = () => {
                     />
                   </div>
 
+                  {status === 'error' && (
+                    <p className="text-sm font-semibold" style={{ color: '#EF4444' }}>
+                      Something went wrong. Please try again.
+                    </p>
+                  )}
                   <button
                     type="submit"
+                    disabled={status === 'sending'}
                     className="btn-candy w-full justify-center text-base py-4 mt-2"
+                    style={{ opacity: status === 'sending' ? 0.7 : 1, cursor: status === 'sending' ? 'not-allowed' : 'pointer' }}
                   >
-                    Send Message
+                    {status === 'sending' ? 'Sending…' : 'Send Message'}
                     <span className="w-7 h-7 bg-white rounded-full flex items-center justify-center">
                       <Send size={14} style={{ color: "#8B5CF6" }} />
                     </span>

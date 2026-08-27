@@ -130,7 +130,7 @@ const SuccessStories = () => {
             <motion.button
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.97 }}
-              onClick={() => navigate('/register')}
+              onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}
               className="flex items-center justify-center gap-2 px-8 py-4 bg-orange-500 text-black font-bold rounded-xl text-lg hover:bg-orange-400 transition-colors glow-orange"
             >
               Apply to Incubator

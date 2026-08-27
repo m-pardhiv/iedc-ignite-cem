@@ -151,18 +151,7 @@ const Programs = () => {
               successful entrepreneurs. Apply to find the right fit for your venture.
             </p>
 
-            <motion.button
-              ref={btnRef}
-              onClick={() => navigate('/register')}
-              whileHover={{ y: -3, boxShadow: '6px 6px 0 #1E293B' }}
-              whileTap={{ scale: 0.97 }}
-              className="btn-candy text-sm px-6 py-3"
-            >
-              Apply Now
-              <span className="w-6 h-6 bg-white rounded-full flex items-center justify-center">
-                <ArrowRight size={12} style={{ color: '#8B5CF6' }} />
-              </span>
-            </motion.button>
+            {/* Apply Now button hidden for now */}
           </div>
 
           {/* Accordion */}

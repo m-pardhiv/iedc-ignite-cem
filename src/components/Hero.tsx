@@ -244,12 +244,12 @@ const Hero = () => {
               className="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start"
             >
               <motion.button
-                onClick={() => navigate("/register")}
+                onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}
                 whileHover={{ y: -4, scale: 1.02, boxShadow: "8px 8px 0 #1E293B" }}
                 whileTap={{ scale: 0.95 }}
                 className="btn-candy text-base px-7 py-3.5"
               >
-                Join Our Community
+                Connect With Us
                 <motion.span 
                   className="w-7 h-7 bg-white rounded-full flex items-center justify-center"
                   whileHover={{ x: 3 }}

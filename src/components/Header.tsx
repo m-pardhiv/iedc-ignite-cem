@@ -50,7 +50,7 @@ const Header = () => {
               className="font-bold tracking-tight text-base hidden sm:block"
               style={{ fontFamily: "'Outfit', sans-serif", color: "#1E293B" }}
             >
-              IEDC <span style={{ color: "#8B5CF6" }}>Venture Hub</span>
+              IEDC <span style={{ color: "#8B5CF6" }}>Ignite CEM</span>
             </span>
           </div>
 
@@ -86,23 +86,7 @@ const Header = () => {
                 </button>
               </>
             ) : (
-              <>
-                <button
-                  onClick={() => navigate("/login")}
-                  className="btn-outline text-sm px-4 py-2"
-                >
-                  Login
-                </button>
-                <button
-                  onClick={() => navigate("/register")}
-                  className="btn-candy text-sm px-5 py-2.5"
-                >
-                  Join IEDC
-                  <span className="w-5 h-5 bg-white rounded-full flex items-center justify-center ml-1">
-                    <LogIn size={10} style={{ color: "#8B5CF6" }} />
-                  </span>
-                </button>
-              </>
+              <></>
             )}
           </div>
 
@@ -154,20 +138,7 @@ const Header = () => {
                   </button>
                 </>
               ) : (
-                <>
-                  <button
-                    onClick={() => { navigate("/login"); setIsMenuOpen(false); }}
-                    className="btn-outline w-full justify-center"
-                  >
-                    Login
-                  </button>
-                  <button
-                    onClick={() => { navigate("/register"); setIsMenuOpen(false); }}
-                    className="btn-candy w-full justify-center"
-                  >
-                    Join IEDC
-                  </button>
-                </>
+                <></>
               )}
             </div>
           </nav>
