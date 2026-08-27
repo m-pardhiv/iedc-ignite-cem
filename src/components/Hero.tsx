@@ -185,7 +185,7 @@ const Hero = () => {
                 className="px-4 py-1.5 text-xs font-bold tracking-widest uppercase rounded-full border-2 border-[#1E293B] shadow-pop-sm transition-colors hover:bg-[#8B5CF6] hover:text-white"
                 style={{ background: "#FBBF24", fontFamily: "'Outfit', sans-serif" }}
               >
-                ✦ IEDC Venture Hub
+                ✦ IEDC Ignite CEM
               </span>
             </motion.div>
 

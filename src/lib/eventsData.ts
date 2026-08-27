@@ -5,6 +5,7 @@ import eve1 from '../assets/images/IMG_7370.jpg';
 import eve6 from '../assets/images/subled.jpeg';
 import eve7 from '../assets/images/women.jpeg';
 import sihImage from '../assets/images/sih.jpg';
+import iedcSummitImage from '../assets/images/iedc-summit-2026.png';
 
 // Gallery images
 import galleryEve3 from '../assets/images/eve3.jpg';
@@ -97,7 +98,7 @@ export const pastEventsData: EventData[] = [
     id: 3,
     slug: 'smart-india-hackathon-2026',
     title: 'Smart India Hackathon 2026',
-    date: 'Dec 05, 2026',
+    date: 'Sep 04, 2026',
     time: 'Continuous (48 Hours)',
     category: 'Hackathon',
     guest: 'Internal/External Technical Evaluators',
@@ -113,6 +114,29 @@ export const pastEventsData: EventData[] = [
     color: 'from-purple-500 to-pink-500',
     isUpcoming: true,
     externalLink: 'https://www.sih.gov.in/',
+    galleryImages: [],
+  },
+
+  {
+    id: 7,
+    slug: 'iedc-summit-2026',
+    title: 'IEDC Summit 2026',
+    date: 'Sep 28, 2026',
+    time: '09:00 AM onwards',
+    category: 'Summit',
+    guest: 'Kerala\'s top student innovators & entrepreneurs',
+    description:
+      'Asia\'s largest summit for aspiring entrepreneurs. IEDC Summit 2026 brings together Kerala\'s boldest student innovators for a day of ideas, ventures, and meaningful connections — under the theme "Innovation Beyond the Future".',
+    mainImage: iedcSummitImage,
+    highlights: [
+      'Asia\'s largest student entrepreneurship summit',
+      'Hosted at Sahrdaya College of Engineering & Technology, Kodakara',
+      'Inspiring keynotes, startup pitches & networking sessions',
+      'Connect with innovators, mentors & venture builders from across Kerala',
+    ],
+    color: 'from-blue-600 to-indigo-700',
+    isUpcoming: true,
+    externalLink: 'https://iedcsummit.in/',
     galleryImages: [],
   },
 

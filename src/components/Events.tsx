@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, Calendar } from "lucide-react";
+import { ArrowRight, Calendar, Clock } from "lucide-react";
 import { pastEventsData } from "@/lib/eventsData";
 
 // Category accent colours — matches site palette
@@ -10,15 +10,125 @@ const categoryColors: Record<string, { bg: string; fg: string }> = {
   Networking:                       { bg: "#34D399", fg: "#1E293B" },
   "Networking & Women Empowerment": { bg: "#F472B6", fg: "#1E293B" },
   Hackathon:                        { bg: "#8B5CF6", fg: "#FFFFFF" },
+  Summit:                           { bg: "#3B82F6", fg: "#FFFFFF" },
+};
+
+/* ── Reusable divider-pill sub-heading ─────────────────────── */
+const SubHeading = ({
+  label,
+  accentColor,
+  textColor = "#fff",
+}: {
+  label: string;
+  accentColor: string;
+  textColor?: string;
+}) => (
+  <div className="flex items-center gap-4 mb-8 mt-2">
+    <div className="flex-1 h-px" style={{ background: "#D1D5DB" }} />
+    <span
+      className="px-5 py-1.5 rounded-full text-sm font-extrabold tracking-widest uppercase border-2 border-[#1E293B]"
+      style={{
+        background: accentColor,
+        color: textColor,
+        fontFamily: "'Outfit', sans-serif",
+        boxShadow: "3px 3px 0 #1E293B",
+        whiteSpace: "nowrap",
+      }}
+    >
+      {label}
+    </span>
+    <div className="flex-1 h-px" style={{ background: "#D1D5DB" }} />
+  </div>
+);
+
+/* ── Single event card ─────────────────────────────────────── */
+const EventCard = ({
+  event,
+  index,
+  isUpcoming = false,
+}: {
+  event: (typeof pastEventsData)[0];
+  index: number;
+  isUpcoming?: boolean;
+}) => {
+  const navigate = useNavigate();
+  const cfg = categoryColors[event.category] ?? { bg: "#8B5CF6", fg: "#fff" };
+
+  return (
+    <motion.div
+      key={event.id}
+      initial={{ opacity: 0, y: 40 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.5, delay: index * 0.08, ease: [0.23, 1, 0.32, 1] }}
+      whileHover={{ y: -6, boxShadow: isUpcoming ? "8px 8px 0 #8B5CF6" : "8px 8px 0 #1E293B" }}
+      onClick={() => navigate(`/events/${event.slug}`)}
+      className="relative rounded-2xl border-2 border-[#1E293B] overflow-hidden cursor-pointer bg-white flex flex-col"
+      style={{
+        aspectRatio: "3 / 4",
+        boxShadow: isUpcoming ? "5px 5px 0 #8B5CF6" : "5px 5px 0 #1E293B",
+      }}
+    >
+      {/* Image — fills entire card */}
+      <img
+        src={event.mainImage}
+        alt={event.title}
+        className="absolute inset-0 w-full h-full object-cover transition-transform duration-500"
+        style={{ objectPosition: event.slug === "foundher" ? "center 10%" : "center" }}
+      />
+
+      {/* Gradient overlay — bottom fade */}
+      <div className="absolute inset-0 bg-gradient-to-t from-[#1E293B]/90 via-[#1E293B]/30 to-transparent" />
+
+      {/* Upcoming pulse ring */}
+      {isUpcoming && (
+        <div className="absolute top-3 right-3 z-10">
+          <span className="relative flex h-3 w-3">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#34D399] opacity-75" />
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-[#34D399]" />
+          </span>
+        </div>
+      )}
+
+      {/* Category badge — top left */}
+      <div className="absolute top-3 left-3 z-10">
+        <span
+          className="px-2.5 py-1 rounded-full text-[10px] font-bold border-2 border-[#1E293B]"
+          style={{ background: cfg.bg, color: cfg.fg, fontFamily: "'Outfit', sans-serif" }}
+        >
+          {event.category}
+        </span>
+      </div>
+
+      {/* Bottom text */}
+      <div className="absolute bottom-0 left-0 right-0 p-4 z-10">
+        <h3
+          className="text-white font-extrabold text-sm md:text-base leading-tight mb-1.5 line-clamp-2"
+          style={{ fontFamily: "'Outfit', sans-serif" }}
+        >
+          {event.title}
+        </h3>
+        <span
+          className="flex items-center gap-1.5 text-white/70 text-[10px] font-semibold"
+          style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+        >
+          {isUpcoming ? <Clock size={10} /> : <Calendar size={10} />}
+          {event.date}
+        </span>
+      </div>
+    </motion.div>
+  );
 };
 
 const Events = () => {
   const navigate = useNavigate();
 
-  // Sort by date (newest first), show only latest 4
-  const latest4 = [...pastEventsData]
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    .slice(0, 4);
+  // Split events: upcoming vs past
+  const sorted = [...pastEventsData].sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+  );
+  const upcomingEvents = sorted.filter((e) => e.isUpcoming);
+  const pastEvents     = sorted.filter((e) => !e.isUpcoming);
 
   return (
     <section
@@ -65,67 +175,33 @@ const Events = () => {
           </p>
         </div>
 
-        {/* ── 4-Card Grid ── */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-12">
-          {latest4.map((event, i) => {
-            const cfg = categoryColors[event.category] ?? { bg: "#8B5CF6", fg: "#fff" };
-
-            return (
-              <motion.div
-                key={event.id}
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: i * 0.08, ease: [0.23, 1, 0.32, 1] }}
-                whileHover={{ y: -6, boxShadow: "8px 8px 0 #1E293B" }}
-                onClick={() => navigate(`/events/${event.slug}`)}
-                className="relative rounded-2xl border-2 border-[#1E293B] overflow-hidden cursor-pointer bg-white flex flex-col"
-                style={{
-                  aspectRatio: "3 / 4",
-                  boxShadow: "5px 5px 0 #1E293B",
-                }}
-              >
-                {/* Image — fills entire card */}
-                <img
-                  src={event.mainImage}
-                  alt={event.title}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-500"
-                  style={{ objectPosition: event.slug === "foundher" ? "center 10%" : "center" }}
-                />
-
-                {/* Gradient overlay — bottom fade */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#1E293B]/90 via-[#1E293B]/30 to-transparent" />
-
-                {/* Category badge — top left */}
-                <div className="absolute top-3 left-3 z-10">
-                  <span
-                    className="px-2.5 py-1 rounded-full text-[10px] font-bold border-2 border-[#1E293B]"
-                    style={{ background: cfg.bg, color: cfg.fg, fontFamily: "'Outfit', sans-serif" }}
-                  >
-                    {event.category}
-                  </span>
+        {/* ── Upcoming Events ── */}
+        {upcomingEvents.length > 0 && (
+          <>
+            <SubHeading label="Upcoming Events" accentColor="#34D399" textColor="#1E293B" />
+            <div className="flex flex-wrap justify-center gap-5 mb-14">
+              {upcomingEvents.map((event, i) => (
+                <div key={event.id} className="w-[calc(50%-10px)] sm:w-56 lg:w-64">
+                  <EventCard event={event} index={i} isUpcoming />
                 </div>
+              ))}
+            </div>
+          </>
+        )}
 
-                {/* Bottom text */}
-                <div className="absolute bottom-0 left-0 right-0 p-4 z-10">
-                  <h3
-                    className="text-white font-extrabold text-sm md:text-base leading-tight mb-1.5 line-clamp-2"
-                    style={{ fontFamily: "'Outfit', sans-serif" }}
-                  >
-                    {event.title}
-                  </h3>
-                  <span
-                    className="flex items-center gap-1.5 text-white/70 text-[10px] font-semibold"
-                    style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-                  >
-                    <Calendar size={10} />
-                    {event.date}
-                  </span>
+        {/* ── Past Events ── */}
+        {pastEvents.length > 0 && (
+          <>
+            <SubHeading label="Past Events" accentColor="#1E293B" textColor="#fff" />
+            <div className="flex flex-wrap justify-center gap-5 mb-12">
+              {pastEvents.map((event, i) => (
+                <div key={event.id} className="w-[calc(50%-10px)] sm:w-56 lg:w-64">
+                  <EventCard event={event} index={i} isUpcoming={false} />
                 </div>
-              </motion.div>
-            );
-          })}
-        </div>
+              ))}
+            </div>
+          </>
+        )}
 
         {/* ── View All Events ── */}
         <div className="flex justify-center">

@@ -14,18 +14,19 @@ const Contact = () => {
   });
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
 
-  const sectionRef   = useRef<HTMLElement>(null);
-  const headRef      = useRef<HTMLDivElement>(null);
-  const infoRefs     = useRef<(HTMLDivElement | null)[]>([]);
-  const formRef      = useRef<HTMLDivElement>(null);
-  const ctaRef       = useRef<HTMLButtonElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const infoRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const formRef = useRef<HTMLDivElement>(null);
+  const ctaRef = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     // Heading + subtext
     if (headRef.current) {
       gsap.fromTo(headRef.current,
         { opacity: 0, y: 35 },
-        { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out',
+        {
+          opacity: 1, y: 0, duration: 0.7, ease: 'power3.out',
           scrollTrigger: { trigger: headRef.current, start: 'top 85%', toggleActions: 'play none none reverse' }
         }
       );
@@ -50,12 +51,13 @@ const Contact = () => {
     if (formRef.current) {
       gsap.fromTo(formRef.current,
         { opacity: 0, x: 50 },
-        { opacity: 1, x: 0, duration: 0.7, ease: 'power3.out',
+        {
+          opacity: 1, x: 0, duration: 0.7, ease: 'power3.out',
           scrollTrigger: { trigger: formRef.current, start: 'top 85%', toggleActions: 'play none none reverse' }
         }
       );
     }
-    
+
     return () => {
       ScrollTrigger.getAll().forEach(t => t.kill());
     };
@@ -220,9 +222,9 @@ const Contact = () => {
             >
               {/* Instagram SVG icon */}
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <rect x="2" y="2" width="20" height="20" rx="5.5" stroke="white" strokeWidth="2" fill="none"/>
-                <circle cx="12" cy="12" r="4.5" stroke="white" strokeWidth="2" fill="none"/>
-                <circle cx="17.5" cy="6.5" r="1.2" fill="white"/>
+                <rect x="2" y="2" width="20" height="20" rx="5.5" stroke="white" strokeWidth="2" fill="none" />
+                <circle cx="12" cy="12" r="4.5" stroke="white" strokeWidth="2" fill="none" />
+                <circle cx="17.5" cy="6.5" r="1.2" fill="white" />
               </svg>
               Follow on Instagram
             </motion.a>
