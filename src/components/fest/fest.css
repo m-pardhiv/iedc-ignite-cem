@@ -171,6 +171,12 @@ body :is(h1, h2, h3, h4, .display) {
 /* Six strips share 15 parts (10 + 5) of the row, less its gaps. */
 .event-strip-open { width: min(calc((100vw - 98px) * 0.6667), 681px); }
 
+/* ── Team ──────────────────────────────────────────────────── */
+.people img { transition: filter 0.45s var(--ease); }
+@media (hover: hover) {
+  .people:has(figure:hover) figure:not(:hover) img { filter: brightness(0.6); }
+}
+
 /* ── Overlays ──────────────────────────────────────────────── */
 .overlay-fade { animation: overlay-fade 0.25s ease-out; }
 @keyframes overlay-fade { from { opacity: 0; } }
