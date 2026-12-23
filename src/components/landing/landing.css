@@ -1,0 +1,14 @@
+.landing-glass {
+  background: rgb(8 40 51 / 0.5);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.28), 0 18px 40px -20px rgb(2 14 19 / 0.8);
+}
+/* Quietens the land behind the words, so a bright seam never runs through a line of text. */
+.landing-shade { background: linear-gradient(to top, rgb(5 27 35 / 0.97), rgb(5 27 35 / 0.82) 52%, transparent); }
+@media (min-width: 1024px) {
+  .landing-shade { background: radial-gradient(48rem 18.5rem at 10% 90%, rgb(5 27 35 / 0.96), rgb(5 27 35 / 0.86) 50%, transparent); }
+}
+.landing-idea { animation: landing-idea 0.45s var(--ease); }
+@keyframes landing-idea { from { opacity: 0; transform: translateY(-8px) scale(0.94); } }
+@media (prefers-reduced-motion: reduce) { .landing-idea { animation: none; } }

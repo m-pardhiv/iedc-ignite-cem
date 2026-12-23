@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const quickLinks = [
-  { title: "About IEDC", href: "/#about" },
+  { title: "About IEDC", href: "/#intro" },
   { title: "Team", href: "/#team" },
   { title: "Programs", href: "/#programs" },
   { title: "Events", href: "/#events" },

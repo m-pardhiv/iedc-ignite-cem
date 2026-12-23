@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject, type RefObject } from "react";
 import { useFrame, useLoader, useThree, type ThreeEvent } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
+import { useReducedMotion } from "framer-motion";
 import { FontLoader } from "three/examples/jsm/loaders/FontLoader.js";
 import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
 import * as THREE from "three";
@@ -8,7 +9,11 @@ import { gsap } from "gsap";
 import type { IgnoMove } from "./ignoRig";
 import { useIgno } from "./useIgno";
 import { Cracks, Rubble, Trail } from "./impact";
-import { Embers, Glow, INK, StageCanvas, useHandling, usePointer } from "./stage";
+import { Embers, Glow, StageCanvas, useHandling, usePointer } from "./stage";
+import { IdeaBulb, LapRocket } from "./world/props";
+import { createLava } from "./world/rock";
+import { grip } from "./world/grip";
+import { useEdge, World } from "./world/World";
 
 const FLAME = new THREE.Color("#FF7A2F"), COOL = new THREE.Color("#C9D8D8");
 const RUNWAY_START = -44;
@@ -18,6 +23,12 @@ export interface StageHandle {
   /** Take off and land again, superhero style. */
   fly: () => void;
   replay: () => void;
+  /** Burns the lava brighter as the match is drawn, 0 to 1. */
+  kindle: (v: number) => void;
+  /** Flares the bulb up. */
+  flare: () => void;
+  /** Turns the view while the background is dragged, -1 to 1. */
+  look: (v: number) => void;
 }
 
 interface SceneProps {
@@ -27,6 +38,11 @@ interface SceneProps {
   handle: MutableRefObject<StageHandle | null>;
   onImpact: () => void;
   onSettled: () => void;
+  onBulb: () => void;
+  /** Kept just under the bulb. */
+  bulbLabel: RefObject<HTMLElement>;
+  /** The words over the foot of the scene. On tall screens Igno is framed in the space above them. */
+  copy: RefObject<HTMLElement>;
 }
 
 /* ── Lettering ─────────────────────────────────────────────── */
@@ -153,12 +169,14 @@ const FAR = 25.5, CLOSE = 15, WARM_UP = 12;
 /**
  * Igno's entrance: he sprints at the screen, ignites and takes off over the
  * camera, then drops out of the sky into a fist-first landing that splits the
- * table and throws the fest lettering up. `fly` repeats the last part on demand.
+ * table, sets the land around it alight and throws the lettering up. `fly` repeats the last part on demand.
  */
-const Show = ({ words, intro, handle, onImpact, onSettled }: SceneProps) => {
+const Show = ({ words, intro, handle, onImpact, onSettled, onBulb, bulbLabel, copy }: SceneProps) => {
   const rig = useIgno();
-  const { camera, size } = useThree();
+  const { camera, size, scene } = useThree();
   const portrait = size.width / size.height < 0.95;
+  const calm = !!useReducedMotion();
+  const lava = useMemo(createLava, []);
   const actor = useRef<THREE.Group>(null);
   const deck = useRef<THREE.Group>(null);
   const ring = useRef<THREE.Mesh>(null);
@@ -170,7 +188,11 @@ const Show = ({ words, intro, handle, onImpact, onSettled }: SceneProps) => {
     shake: { v: 0 }, dip: { v: 0 }, flash: { v: 0 },
     /** close: 0 = whole stage, 1 = tight on Igno. up: where the camera looks above him. */
     cam: { close: 0, up: 0 },
+    /** Fire in the land: how far it has spread, and how much the match adds. */
+    front: { v: 0 }, kindle: { v: 0 },
+    jolt: { v: 0 }, bulb: { v: 0.8 }, look: { v: 0 },
   }), []);
+  const anchor = useMemo(() => new THREE.Vector3(0, 99, 0), []);
   const rise = useRef<{ v: number }[]>([]);
   const show = useRef<gsap.core.Timeline>();
   const settled = useRef(!intro);
@@ -186,15 +208,25 @@ const Show = ({ words, intro, handle, onImpact, onSettled }: SceneProps) => {
     cam.fov = 30;
     const fit = (width: number) => width / (2 * Math.tan(THREE.MathUtils.degToRad(15)) * aspect);
     if (portrait) {
-      base.pos.set(0, 6, Math.max(19, fit(8.6)));
-      base.look.set(0, 1.35, 0);
+      // Fit head to table edge (about 9 units) between the header and the words.
+      const top = 76, room = Math.max(180, size.height - top - (copy.current?.offsetHeight ?? 330));
+      const view = Math.max((9 * size.height) / room, 8.2 / aspect);
+      base.pos.set(0, 6.4, view / (2 * Math.tan(THREE.MathUtils.degToRad(15))));
+      base.look.set(0, 2.1 - (0.5 - (top + room / 2) / size.height) * view, 0);
     } else {
       base.pos.set(0, 4.9, Math.max(FAR, fit(22.5)));
       base.look.set(0, 0.95, 0);
     }
     base.near.set(0, 1.7, Math.max(CLOSE, fit(5.6)));
+    // Aimed so the landing hits in the clear space above the words.
+    const seen = 2 * base.near.z * Math.tan(THREE.MathUtils.degToRad(15));
+    const words = (copy.current?.offsetHeight ?? 260) / size.height;
+    base.nearLook.set(0, 2.3 - (words / 2 - 0.04) * seen, 0);
     cam.updateProjectionMatrix();
-  }, [camera, size, portrait, base]);
+    // Haze starts behind the table however far back the camera has to stand.
+    const fog = scene.fog as THREE.Fog | null;
+    if (fog) [fog.near, fog.far] = [base.pos.z - 1.5, base.pos.z + 56];
+  }, [camera, size, portrait, base, scene, copy]);
 
   useEffect(() => {
     const letterRise = () => Array.from({ length: letters }, (_, i) => (rise.current[i] ??= { v: 0 }));
@@ -215,8 +247,8 @@ const Show = ({ words, intro, handle, onImpact, onSettled }: SceneProps) => {
         .to(fx.cam, { close: first ? 1 : 0.7, up: 0.7, duration: 0.24, ease: "power2.inOut" })
         .to(runner, { x: 0, y: 0, z: 0, duration: 0.56, ease: "power1.in" })
         .to(fx.cam, { up: 0, duration: 0.42, ease: "power1.in" }, "<0.14")
-        // Impact.
-        .call(onImpact)
+        // Impact. Everything down to "He holds it" starts on this one beat, so each needs its "<".
+        .call(() => { onImpact(); fx.jolt.v++; })
         .set(fx.fire, { v: 0 })
         .to(p, { squash: 0.8, duration: 0.05 })
         .fromTo(fx.shake, { v: 1.5 }, { v: 0, duration: 0.75, ease: "power2.out" }, "<")
@@ -224,7 +256,8 @@ const Show = ({ words, intro, handle, onImpact, onSettled }: SceneProps) => {
         .fromTo(fx.flash, { v: 1 }, { v: 0, duration: 0.7, ease: "power2.out" }, "<")
         .fromTo(fx.burst, { v: 0.001 }, { v: 1, duration: 1.8, ease: "power1.out" }, "<")
         .fromTo(fx.wave, { v: 0 }, { v: 1, duration: 1.1, ease: "power2.out" }, "<")
-        .fromTo(fx.open, { v: first ? 0 : 0.55 }, { v: 1, duration: 0.65, ease: "expo.out" }, "<")
+        .fromTo(fx.open, { v: 0 }, { v: 1, duration: 0.45, ease: "expo.out" }, "<")
+        .fromTo(fx.front, { v: 0 }, { v: 60, duration: 1.8, ease: "power2.out" }, "<")
         .fromTo(fx.heat, { v: 1 }, { v: 0.62, duration: 2.6, ease: "power1.inOut" }, "<")
         .to(p, { squash: 0.94, duration: 0.45, ease: "back.out(2.5)" }, "<0.05")
         .to(p, { heat: 0, duration: 1.2 }, "<")
@@ -264,7 +297,7 @@ const Show = ({ words, intro, handle, onImpact, onSettled }: SceneProps) => {
       clear();
       p.run = 1;
       Object.assign(runner, { x: 0, y: 0, z: RUNWAY_START });
-      fx.open.v = fx.heat.v = 0;
+      fx.open.v = fx.heat.v = fx.front.v = 0;
       fx.cam.close = 0.45;
       letterRise().forEach((l) => (l.v = 0));
       const t = (show.current = gsap.timeline({ paused: drawn.current < WARM_UP, defaults: { immediateRender: false }, onComplete: settle }));
@@ -277,6 +310,11 @@ const Show = ({ words, intro, handle, onImpact, onSettled }: SceneProps) => {
       if (!settled.current) return;
       clear();
       const t = (show.current = gsap.timeline({ defaults: { immediateRender: false }, onComplete: settle }));
+      // The table knits itself whole and the land goes cold while he gathers himself, ready to be broken again.
+      t.to(fx.open, { v: 0, duration: 0.6, ease: "power2.inOut" })
+        .to(fx.front, { v: 0, duration: 0.6, ease: "power2.in" }, "<")
+        .to(fx.heat, { v: 0, duration: 0.6 }, "<")
+        .to(p, { squash: 0.86, duration: 0.6, ease: "power2.inOut" }, "<");
       launch(t, { x: 1.5, y: 18, z: 3 });
       slam(t, false);
     };
@@ -285,18 +323,26 @@ const Show = ({ words, intro, handle, onImpact, onSettled }: SceneProps) => {
     else {
       Object.assign(runner, { x: 0, y: 0, z: 0 });
       fx.open.v = 1;
+      fx.front.v = 60;
       fx.heat.v = 0.62;
       letterRise().forEach((l) => (l.v = 1));
       onSettled();
     }
 
-    handle.current = { replay: play, fly, move: (m) => settled.current && rig.play(m) };
+    handle.current = { replay: play, fly, move: (m) => settled.current && rig.play(m),
+      kindle: (v) => gsap.to(fx.kindle, { v, duration: 0.3, overwrite: true }),
+      flare: () => gsap.timeline({ overwrite: true }).to(fx.bulb, { v: 0.1, duration: 0.07 }).to(fx.bulb, { v: 1.5, duration: 0.14 }).to(fx.bulb, { v: 0.95, duration: 0.9 }),
+      look: (v) => gsap.to(fx.look, { v, duration: v ? 0.25 : 1.1, ease: v ? "power2.out" : "power3.out", overwrite: true }),
+    };
     return () => { show.current?.kill(); };
     // Resizing must not restart the show.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rig, intro, letters]);
 
   const press = useHandling(rig, settled);
+  const edge = useEdge();
+  const distance = base.pos.z || FAR;
+  const at = useMemo(() => new THREE.Vector3(), []);
   const drift = useRef(new THREE.Vector2());
   const pointer = usePointer();
 
@@ -316,12 +362,20 @@ const Show = ({ words, intro, handle, onImpact, onSettled }: SceneProps) => {
     drift.current.lerp(pointer.current, 1 - Math.exp(-dt * 3));
     const s = shake.v * 0.3, t = state.clock.elapsedTime * 62;
     camera.position.lerpVectors(base.pos, base.near, cam.close);
-    camera.position.x += drift.current.x * 0.9 + Math.sin(t) * s;
+    camera.position.x += drift.current.x * 0.9 + fx.look.v * 7 + Math.sin(t) * s;
     camera.position.y += drift.current.y * 0.35 + Math.cos(t * 1.3) * s;
     base.at.lerpVectors(base.look, base.nearLook, cam.close);
     base.at.y += cam.up * 3.4;
     camera.lookAt(base.at);
-    if (flash.current) flash.current.intensity = fx.flash.v * 220 + fx.heat.v * 5;
+    lava.uFront.value = fx.front.v;
+    lava.uHeat.value = 0.62 + fx.kindle.v * 1.5 + fx.flash.v * 0.8;
+    if (flash.current) flash.current.intensity = fx.flash.v * 220 + (fx.heat.v + fx.kindle.v) * 5;
+    if (bulbLabel.current) {
+      at.copy(anchor).project(camera);
+      const half = bulbLabel.current.offsetWidth / 2 + 12;
+      const x = THREE.MathUtils.clamp((at.x * 0.5 + 0.5) * size.width, half, size.width - half);
+      bulbLabel.current.style.transform = `translate(${x.toFixed(1)}px, ${((0.5 - at.y * 0.5) * size.height).toFixed(1)}px) translateX(-50%)`;
+    }
     if (ring.current) {
       ring.current.scale.setScalar(0.6 + wave.v * 11);
       (ring.current.material as THREE.MeshBasicMaterial).opacity = (1 - wave.v) * 0.9;
@@ -336,7 +390,7 @@ const Show = ({ words, intro, handle, onImpact, onSettled }: SceneProps) => {
   return (
     <>
       <group ref={actor}>
-        <group {...press}><primitive object={rig.object} /></group>
+        <group {...press} onPointerDown={(e) => { grip.held = true; window.addEventListener("pointerup", () => { grip.held = false; }, { once: true }); press.onPointerDown(e); }}><primitive object={rig.object} /></group>
       </group>
       <Trail actor={actor} fire={fx.fire} />
 
@@ -367,6 +421,12 @@ const Show = ({ words, intro, handle, onImpact, onSettled }: SceneProps) => {
         <meshStandardMaterial color="#0F4452" roughness={0.7} envMapIntensity={0.5} />
       </mesh>
       <RunwayLights runner={runner} />
+      <World lava={lava} jolt={fx.jolt} distance={distance} portrait={portrait} calm={calm} />
+      <IdeaBulb
+        at={portrait ? [-(edge(-1, distance) - 1.15), 4.75, -1] : [-(edge(-2, distance) - 3.1), 5.1, -2]}
+        scale={portrait ? 0.62 : 1.12} power={fx.bulb} anchor={anchor} onTap={onBulb} calm={calm}
+      />
+      <LapRocket reach={portrait ? 7.5 : edge(-13, distance) * 0.8} scale={portrait ? 0.6 : 0.95} height={portrait ? 7.4 : 5.9} calm={calm} />
       <Embers burst={fx.burst} />
       <Glow />
     </>
@@ -375,7 +435,7 @@ const Show = ({ words, intro, handle, onImpact, onSettled }: SceneProps) => {
 
 const LandingScene = ({ active, ...props }: SceneProps & { active: boolean }) => (
   <StageCanvas active={active}>
-    <fog attach="fog" args={[INK, 26, 72]} />
+    <fog attach="fog" args={["#0B3A47", 24, 82]} />
     <Show {...props} />
   </StageCanvas>
 );

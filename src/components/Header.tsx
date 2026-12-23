@@ -12,7 +12,7 @@ import "@/components/glass/glass.css";
 
 const navLinks = [
   { label: "Home", to: "/" },
-  { label: "About", to: "/#about" },
+  { label: "About", to: "/#intro" },
   { label: "Events", to: "/#events" },
   { label: "Gallery", to: "/gallery" },
   { label: "Programs", to: "/#programs" },

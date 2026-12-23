@@ -5,7 +5,7 @@ export type Tone = "dark" | "light";
 
 /** Sections of the home page, in order, and the link each belongs to. */
 const SECTIONS: [id: string, label: string][] = [
-  ["home", "Home"], ["intro", "Home"], ["about", "About"], ["events", "Events"], ["gallery", "Gallery"],
+  ["home", "Home"], ["intro", "About"], ["events", "Events"], ["gallery", "Gallery"],
   ["programs", "Programs"], ["team", "Team"], ["contact", "Contact"],
 ];
 

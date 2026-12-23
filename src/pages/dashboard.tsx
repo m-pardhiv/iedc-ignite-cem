@@ -55,7 +55,7 @@ const Dashboard = () => {
 
   const quickActions = [
     { icon: Users, label: "Meet the Team", desc: "Connect with the IEDC leadership team", action: () => navigate("/#team") },
-    { icon: Rocket, label: "About IEDC", desc: "Learn about our innovation mission", action: () => navigate("/#about") },
+    { icon: Rocket, label: "About IEDC", desc: "Learn about our innovation mission", action: () => navigate("/#intro") },
     { icon: Home, label: "Go to Home", desc: "Return to the main landing page", action: () => navigate("/") },
   ];
 

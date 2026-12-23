@@ -13,8 +13,6 @@ export type FestSlug = "business-ladder" | "startup-valley" | "communication-wor
 
 export const fest = {
   name: "IGNITE IEDC CEM Fest",
-  /** The two halves of the big 3D lettering on the landing stage. */
-  letters: ["IGNITE", "Fest"],
   /** For buttons and other tight spots. */
   shortName: "IGNITE Fest",
   startDate: "2027-01-13",

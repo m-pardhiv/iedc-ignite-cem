@@ -32,12 +32,13 @@ const haloTexture = () => {
 
 /** `power` 0 = off, 1 = shining. */
 export const Bulb = ({ power }: { power?: { v: number } }) => {
-  const glassMat = useRef<THREE.MeshPhysicalMaterial>(null), coilMat = useRef<THREE.MeshBasicMaterial>(null), light = useRef<THREE.PointLight>(null), aura = useRef<THREE.SpriteMaterial>(null);
+  const glassMat = useRef<THREE.MeshPhysicalMaterial>(null), coilMat = useRef<THREE.MeshBasicMaterial>(null), light = useRef<THREE.PointLight>(null), aura = useRef<THREE.SpriteMaterial>(null), heart = useRef<THREE.SpriteMaterial>(null);
   useFrame(() => {
     if (!power) return;
-    glassMat.current!.emissiveIntensity = power.v * 0.28;
-    glassMat.current!.opacity = 0.26 + power.v * 0.06;
+    glassMat.current!.emissiveIntensity = power.v * 0.62;
+    glassMat.current!.opacity = 0.24 + power.v * 0.04;
     aura.current!.opacity = power.v * 0.85;
+    if (heart.current) heart.current.opacity = Math.min(1, power.v);
     coilMat.current!.color.copy(COIL_OFF).lerp(COIL_ON, power.v);
     light.current!.intensity = power.v * 26;
   });
@@ -52,10 +53,11 @@ export const Bulb = ({ power }: { power?: { v: number } }) => {
   return (
     <>
       <mesh geometry={glass} renderOrder={2}>
-        <meshPhysicalMaterial ref={glassMat} color="#FFD9A6" emissive="#FFB347" emissiveIntensity={0} transparent opacity={0.3} roughness={0.06} clearcoat={1} side={THREE.DoubleSide} depthWrite={false} />
+        <meshPhysicalMaterial ref={glassMat} color="#FFC27A" emissive="#FF7414" emissiveIntensity={0} transparent opacity={0.3} roughness={0.06} clearcoat={1} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       <mesh geometry={coil}><meshBasicMaterial ref={coilMat} color={FLAME} toneMapped={false} /></mesh>
       {power && <sprite position={[0, 0.34, 0]} scale={3.1} renderOrder={1}><spriteMaterial ref={aura} map={haloTexture()} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} /></sprite>}
+      {power && <sprite position={[0, 0.32, 0.2]} scale={[1.5, 1.05, 1]} renderOrder={3}><spriteMaterial ref={heart} map={haloTexture()} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} /></sprite>}
       {power && <pointLight ref={light} position={[0, 0.3, 0.6]} color="#FFC078" distance={9} decay={1.8} intensity={0} />}
       {[-0.36, 0.36].map((x) => (
         <mesh key={x} position={[x * 0.78, -0.24, 0]} rotation-z={x * -0.42}><cylinderGeometry args={[0.022, 0.022, 1.12, 8]} /><Gloss color={PETROL} /></mesh>
