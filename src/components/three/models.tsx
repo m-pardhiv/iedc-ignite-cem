@@ -17,7 +17,7 @@ const lathe = (points: [number, number][], smooth = true) => {
 
 let halo: THREE.CanvasTexture | undefined;
 /** A soft round glow, drawn once and shared. */
-const haloTexture = () => {
+export const haloTexture = () => {
   if (halo) return halo;
   const c = document.createElement("canvas");
   c.width = c.height = 128;

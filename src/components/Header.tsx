@@ -13,9 +13,9 @@ import "@/components/glass/glass.css";
 const navLinks = [
   { label: "Home", to: "/" },
   { label: "About", to: "/#intro" },
+  { label: "Programs", to: "/#programs" },
   { label: "Events", to: "/#events" },
   { label: "Gallery", to: "/gallery" },
-  { label: "Programs", to: "/#programs" },
   { label: "Team", to: "/#team" },
   { label: "Contact", to: "/#contact" },
 ];

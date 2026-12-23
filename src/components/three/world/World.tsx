@@ -12,7 +12,7 @@ export function useEdge() {
 }
 
 /** One rock you can grab and throw. `jolt.v` counts landings; each one knocks it outward. */
-const LooseRock = ({ at, size, seed, geo, mat, jolt, calm }: {
+export const LooseRock = ({ at, size, seed, geo, mat, jolt, calm }: {
   at: [number, number, number]; size: number; seed: number; geo: THREE.BufferGeometry; mat: THREE.Material; jolt: { v: number }; calm: boolean;
 }) => {
   const ref = useRef<THREE.Mesh>(null);
@@ -34,7 +34,7 @@ const LooseRock = ({ at, size, seed, geo, mat, jolt, calm }: {
 };
 
 /** Small far-off stones, drawn in one go. */
-const Debris = ({ geo, mat, calm }: { geo: THREE.BufferGeometry; mat: THREE.Material; calm: boolean }) => {
+export const Debris = ({ geo, mat, calm }: { geo: THREE.BufferGeometry; mat: THREE.Material; calm: boolean }) => {
   const ref = useRef<THREE.InstancedMesh>(null);
   const N = 24;
   const seeds = useMemo(() => {

@@ -60,7 +60,9 @@ const placed = ({ at, out }: Spot, forward = 0) => {
 export class IgnoRig {
   readonly object = new THREE.Group();
   /** Anything the choreography wants to steer. */
-  readonly pose = { run: 0, y: 0, turn: 0, flip: 0, roll: 0, squash: 1, flat: 0, armsUp: 0, wave: 0, shock: 0, fly: 0, hero: 0, lift: 0, heat: 0 };
+  readonly pose = { run: 0, y: 0, turn: 0, flip: 0, roll: 0, squash: 1, flat: 0, armsUp: 0, wave: 0, shock: 0, fly: 0, hero: 0, lift: 0, heat: 0,
+    /** Seated, hands out in front. `type` moves the hands. Reactions leave both alone. */
+    sit: 0, type: 0 };
   readonly look = new THREE.Vector2();
 
   /** Grounds him. Fades as he leaves the floor. */
@@ -214,6 +216,7 @@ export class IgnoRig {
 
     this.body.position.y = p.y + Math.abs(s) * 0.26 * p.run - p.hero * 0.12;
     this.body.rotation.set(0.2 * p.run + lean, p.turn, p.roll + s * 0.05 * p.run);
+    this.body.position.y -= p.sit * 0.42; // hips down to the seat
     if (p.flip) {
       // Turn over around the middle of the body rather than the feet.
       this.body.rotation.x += p.flip;
@@ -235,9 +238,9 @@ export class IgnoRig {
       /* Legs. Positive knee folds the foot back. */
       const stride = -s * k, kneeling = i;
       const thigh = bones[THIGH[i]], shin = bones[SHIN[i]];
-      thigh.rotation.x = stride * 0.95 * p.run + p.fly * (0.25 + k * 0.14) + p.hero * (kneeling ? -0.45 : -1.75) - p.armsUp * 0.35 * (i ? 1 : 0.3);
+      thigh.rotation.x = stride * 0.95 * p.run + p.fly * (0.25 + k * 0.14) + p.hero * (kneeling ? -0.45 : -1.75) - p.armsUp * 0.35 * (i ? 1 : 0.3) - p.sit * 1.42;
       thigh.rotation.z = out * (p.flat * 0.5 + p.hero * 0.22 + p.armsUp * 0.12);
-      shin.rotation.x = p.run * (0.35 + 0.75 * Math.max(0, c * k)) + p.fly * (i ? 0.5 : 0.15) + p.hero * (kneeling ? 1.75 : 1.0) + p.armsUp * (i ? 0.8 : 0.35);
+      shin.rotation.x = p.run * (0.35 + 0.75 * Math.max(0, c * k)) + p.fly * (i ? 0.5 : 0.15) + p.hero * (kneeling ? 1.75 : 1.0) + p.armsUp * (i ? 0.8 : 0.35) + p.sit * 0.3;
 
       /* Arms. `raise` is the angle from hanging, `swing` is forward (-) and back (+). */
       const punch = i ? 1 : 0, waving = i ? p.wave : 0;
@@ -247,6 +250,7 @@ export class IgnoRig {
         raise = mix(raise, r, w); swing = mix(swing, sw, w); bend = mix(bend, be, w); curl = mix(curl, cu, w);
       };
       to(p.run, 0.66, s * k * 0.85, 0.8);
+      to(p.sit, 0.3, -1.05 + p.type * Math.max(0, Math.sin(t * 13 + i * 2.6)) * 0.12, 0.35, -0.3);
       to(p.armsUp, 1.55, -0.35, 0.15, 0.45);
       to(p.flat, 1.45, -0.2, 0.1, 0.2);
       to(p.fly, punch ? 0.12 : 0.72, punch ? -2.25 : 0.3, punch ? 0 : 0.1);

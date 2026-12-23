@@ -5,8 +5,8 @@ export type Tone = "dark" | "light";
 
 /** Sections of the home page, in order, and the link each belongs to. */
 const SECTIONS: [id: string, label: string][] = [
-  ["home", "Home"], ["intro", "About"], ["events", "Events"], ["gallery", "Gallery"],
-  ["programs", "Programs"], ["team", "Team"], ["contact", "Contact"],
+  ["home", "Home"], ["intro", "About"], ["programs", "Programs"], ["events", "Events"],
+  ["gallery", "Gallery"], ["team", "Team"], ["contact", "Contact"],
 ];
 
 /** Is the first solid colour painted behind this point a pale one? Orange counts as dark: white reads well on it once dimmed. */

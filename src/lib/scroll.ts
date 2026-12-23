@@ -2,14 +2,14 @@ import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { getLenis } from "./lenis";
 
-/** Clears the floating header when jumping to a section. */
+/** Clears the floating header when jumping to a section. Full-screen sections marked data-flush go right to the top. */
 const HEADER_OFFSET = -88;
 
 export function scrollToTarget(target: number | HTMLElement, immediate = false) {
   const top =
     typeof target === "number"
       ? target
-      : target.getBoundingClientRect().top + window.scrollY + HEADER_OFFSET;
+      : target.getBoundingClientRect().top + window.scrollY + ("flush" in target.dataset ? 0 : HEADER_OFFSET);
   const lenis = getLenis();
   if (lenis) {
     lenis.resize();

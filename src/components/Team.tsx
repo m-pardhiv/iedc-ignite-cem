@@ -1,6 +1,9 @@
 import { Linkedin } from 'lucide-react';
 import EmberField from '@/components/EmberField';
 import Reveal from '@/components/Reveal';
+import { useFlight } from '@/lib/flight';
+import { getLenis } from '@/lib/lenis';
+import '@/components/journey/journey.css';
 import rahulvk from '../assets/images/rahul.jpg';
 import ishma from '../assets/images/ishma.jpg';
 import pardhiv from '../assets/images/pardhiv.jpg';
@@ -78,15 +81,29 @@ const MemberCard = ({ member }: { member: Member }) => (
 );
 
 /** Heading and faculty share the leads' five columns, so every card lines up. Pointing at one person dims the rest. */
-const Team = () => (
+const Team = () => {
+  const fly = useFlight();
+  return (
   <section id="team" className="stage-bg section overflow-hidden [--gx:70%] [--gy:36%]">
     <EmberField />
     <div className="wrap people">
       <div className="grid gap-x-4 gap-y-10 lg:grid-cols-5">
-        <Reveal className="lg:col-span-3">
-          <p className="font-semibold text-white/75">Leadership</p>
-          <h2 className="title mt-2 max-w-[13ch]">Meet the Minds Behind IEDC</h2>
-        </Reveal>
+        <div className="relative flex flex-col lg:col-span-3">
+          <Reveal>
+            <p className="font-semibold text-white/75">Leadership</p>
+            <h2 className="title mt-2 max-w-[13ch]">Meet the Minds Behind IEDC</h2>
+          </Reveal>
+          {/* Where the rocket's trip down the page ends. */}
+          {fly && (
+            <button
+              onClick={() => { const top = document.getElementById('intro'); if (top) getLenis()?.scrollTo(top, { duration: 4 }); }}
+              className="group absolute -right-1 bottom-0 origin-bottom-right scale-[0.42] rounded-3xl lg:static lg:ml-[48%] lg:mt-auto lg:w-max lg:scale-100"
+              aria-label="Fly the rocket back up to the start"
+            >
+              <span id="touchdown" className="touchdown block"><span className="foot" /><span className="top" /><span className="mark" /></span>
+            </button>
+          )}
+        </div>
         <Reveal delay={0.08} className="lg:col-span-2">
           <h3 className="mb-4 text-lg">Faculty</h3>
           <div className="grid grid-cols-2 gap-4 sm:max-w-[460px] lg:max-w-none">
@@ -103,6 +120,7 @@ const Team = () => (
       </div>
     </div>
   </section>
-);
+  );
+};
 
 export default Team;
