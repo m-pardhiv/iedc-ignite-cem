@@ -1,11 +1,10 @@
 /**
  * Everything the fest shows on the site comes from this file: the landing
- * stage, the /fest page, the schedule and the registration form.
+ * stage, the /fest page and the schedule.
  *
  *  - Change a time:        edit `schedule`. Times are 24-hour, "HH:MM".
  *  - Change an event:      edit `festEvents`.
- *  - Fees, team sizes, limits and form questions: coordinators change these.
- *    The `entry` values here are the starting point, shown until the live ones load.
+ *  - Registration forms:   Google Forms. The admin sets the links on the page in desk.ts.
  *  - Add fest photos:      drop image files into /images/fest.
  */
 
@@ -39,24 +38,6 @@ export interface FestEvent {
   fee: string;
   places: string;
   prize?: string;
-  /** Present when the event is on the registration form. */
-  entry?: {
-    /** Rupees per team. 0 = free. */
-    fee: number;
-    /** Team mates besides the student filling in the form. */
-    mates: { min: number; max: number };
-    /** Teams accepted before the form says it is full. */
-    limit?: number;
-    /** What happens after `limit`. */
-    whenFull?: "waitlist" | "close";
-    /** The fee can be paid in cash on the day. */
-    cash?: boolean;
-    /** Not taking registrations until its coordinator opens the form. */
-    closed?: boolean;
-    /** What the form calls it, when that differs from the event's own title. */
-    title?: string;
-    note?: string;
-  };
 }
 
 const [DAY1, DAY2] = [fest.startDate, fest.endDate];
@@ -74,7 +55,6 @@ export const festEvents: FestEvent[] = [
     team: "4 members",
     fee: "₹100 per team",
     places: "20 teams, then a waitlist",
-    entry: { fee: 100, mates: { min: 3, max: 3 }, limit: 20, whenFull: "waitlist" },
   },
   {
     slug: "startup-valley",
@@ -87,7 +67,6 @@ export const festEvents: FestEvent[] = [
     team: "Up to 5 per stall",
     fee: "Free to visit, free to run a stall",
     places: "Open",
-    entry: { title: "Run a Startup Valley stall", fee: 0, mates: { min: 0, max: 4 }, closed: true },
   },
   {
     slug: "communication-workshop",
@@ -100,7 +79,6 @@ export const festEvents: FestEvent[] = [
     team: "Individual",
     fee: "Free",
     places: "Limited by hall capacity",
-    entry: { fee: 0, mates: { min: 0, max: 0 } },
   },
   {
     slug: "quiz",
@@ -113,7 +91,6 @@ export const festEvents: FestEvent[] = [
     team: "2 members",
     fee: "₹20 per team",
     places: "Open",
-    entry: { fee: 20, mates: { min: 1, max: 1 }, cash: true },
   },
   {
     slug: "idea-point",
@@ -127,7 +104,6 @@ export const festEvents: FestEvent[] = [
     fee: "₹100 per team",
     places: "About 6 teams",
     prize: "Up to ₹2,000 to build it",
-    entry: { fee: 100, mates: { min: 0, max: 4 }, limit: 6, whenFull: "close", note: "The final team size is still being confirmed." },
   },
 ];
 

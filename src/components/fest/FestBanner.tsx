@@ -75,7 +75,7 @@ const FestBanner = () => {
               <p className="mt-1 text-[0.9375rem] text-white/75">{fest.venue}{status.phase === "before" && `, ${status.daysLeft === 1 ? "tomorrow" : `in ${status.daysLeft} days`}`}</p>
               <div className="pointer-events-auto mt-4 flex gap-2.5">
                 <Link to="/fest" onClick={enter} className="btn btn-flame">Enter the fest <ArrowRight size={16} /></Link>
-                <Link to="/fest/register" className="btn btn-line">Register</Link>
+                <Link to="/fest#lineup" className="btn btn-line">Register</Link>
               </div>
             </motion.div>
 

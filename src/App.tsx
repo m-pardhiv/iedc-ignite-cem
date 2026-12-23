@@ -14,17 +14,15 @@ import CustomCursor from "@/components/CustomCursor";
 import { initLenis, destroyLenis } from "@/lib/lenis";
 import { canRender3D } from "@/lib/webgl";
 import Index from "./pages/index";
-// Register page hidden — redirects to contact section
 import EventDetail from "./pages/EventDetail";
 import EventsPage from "./pages/EventsPage";
 import FestPage from "./pages/FestPage";
-import FestRegister from "./pages/FestRegister";
 import GalleryPage from "./pages/GalleryPage";
 import { StrikeProvider } from "@/components/fest/StrikeTransition";
 import "@/components/fest/fest.css";
 import NotFound from "./pages/NotFound";
 
-// Only coordinators open this, so visitors never download it.
+// Only the admin opens this, so visitors never download it.
 const Manage = lazy(() => import("./pages/Manage"));
 // Tool for rendering stills of the mascot. Not part of the production build.
 const IgnoStudio = import.meta.env.DEV ? lazy(() => import("./pages/IgnoStudio")) : null;
@@ -45,11 +43,10 @@ const AnimatedRoutes = () => {
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<Index />} />
         <Route path="/register" element={<Navigate to="/#contact" replace />} />
-        {/* No public sign-in. Coordinators have their own link. */}
+        {/* No public sign-in. The admin has their own link. */}
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/dashboard" element={<SignedInOnly />} />
         <Route path="/fest" element={<FestPage />} />
-        <Route path="/fest/register" element={<FestRegister />} />
         {IgnoStudio && <Route path="/igno-studio" element={<Suspense><IgnoStudio /></Suspense>} />}
         <Route path={DESK} element={<Suspense fallback={<div className="min-h-screen bg-mist" />}><Manage /></Suspense>} />
         <Route path="/gallery" element={<GalleryPage />} />

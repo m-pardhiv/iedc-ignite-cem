@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowDown, ArrowRight, Plus } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Plus } from "lucide-react";
 import EmberField from "@/components/EmberField";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -20,7 +20,7 @@ import VoiceToy from "@/components/fest/toys/VoiceToy";
 import PhotoStage from "@/components/gallery/PhotoStage";
 import { festGallery } from "@/lib/eventStyle";
 import { fest, festDates, festEvents, festMonthYear, formatDay, registrationClosed, type FestEvent, type FestSlug } from "@/lib/festData";
-import { inWords, useFestForms, type EventForm } from "@/lib/festRegistration";
+import { useFormLinks } from "@/lib/festLinks";
 import { scrollToTarget, usePageScroll } from "@/lib/scroll";
 import { useOnScreen } from "@/lib/useOnScreen";
 import { canRender3D } from "@/lib/webgl";
@@ -44,16 +44,15 @@ const jumpTo = (id: string) => {
 };
 
 /** One event on the fuse: the facts on one side, something to try on the other. */
-const Chapter = ({ event, form, index, lit }: { event: FestEvent; form: EventForm; index: number; lit: boolean }) => {
+const Chapter = ({ event, link, index, lit }: { event: FestEvent; link?: string; index: number; lit: boolean }) => {
   const flip = index % 2 === 1;
-  const { team, fee, places } = inWords(event, form);
   const valley = event.slug === "startup-valley";
   const facts: [string, string | undefined][] = [
     ["Day", event.days.length > 1 ? festDates : formatDay(event.days[0], true)],
     ["Time", event.time],
-    ["Team", team],
-    ["Fee", fee],
-    ["Places", places],
+    ["Team", event.team],
+    ["Fee", event.fee],
+    ["Places", event.places],
     ["Prize", event.prize],
   ];
   return (
@@ -74,11 +73,10 @@ const Chapter = ({ event, form, index, lit }: { event: FestEvent; form: EventFor
             <div key={k}><dt className="text-sm text-white/75">{k}</dt><dd className="mt-0.5 font-semibold leading-snug">{tie(v!)}</dd></div>
           ))}
         </dl>
-        {form.open && !registrationClosed() && (
-          <Link to={`/fest/register?event=${event.slug}`} className="btn btn-flame mt-7">{valley ? "Run a stall" : "Register for this"} <ArrowRight size={16} /></Link>
-        )}
-        {!form.open && !registrationClosed() && !valley && <p className="mt-7 text-[0.9375rem] text-white/80">Registration for this isn't open right now.</p>}
-        {valley && <p className="mt-5 max-w-[46ch] text-[0.9375rem] text-white/80">{form.open ? "" : "Want to run a stall? Sign-up opens here soon. "}IEDC keeps 10 to 20% of what a stall sells.</p>}
+        {!registrationClosed() && (link
+          ? <a href={link} target="_blank" rel="noopener noreferrer" className="btn btn-flame mt-7">{valley ? "Run a stall" : "Register for this"} <ArrowUpRight size={16} aria-hidden="true" /></a>
+          : <p className="mt-7 text-[0.9375rem] text-white/80">{valley ? "Want to run a stall? Sign-up opens here soon." : "Registration opens here soon."}</p>)}
+        {valley && <p className="mt-5 max-w-[46ch] text-[0.9375rem] text-white/80">IEDC keeps 10 to 20% of what a stall sells.</p>}
       </Reveal>
       <Reveal delay={0.08} className={`min-w-0 ${flip ? "lg:order-1" : ""}`}>
         <div className="rounded-[14px] bg-petrol p-5 sm:p-7">{toys[event.slug]}</div>
@@ -106,27 +104,17 @@ const Burst = ({ on }: { on: boolean }) => (
   </div>
 );
 
-const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]);
-/** The money and waitlist answers follow what coordinators set. */
-const answers = (forms: Record<string, EventForm>): [string, ReactNode][] => {
-  const ours = festEvents.filter((e) => e.entry);
-  const paid = ours.filter((e) => forms[e.slug].fee > 0), cash = paid.filter((e) => forms[e.slug].cash_ok).map((e) => e.title);
-  const free = ours.filter((e) => !forms[e.slug].fee).map((e) => (e.slug === "communication-workshop" ? "the Communication Workshop" : e.title));
-  const waiting = ours.filter((e) => forms[e.slug].when_full === "waitlist" && forms[e.slug].capacity);
-  return [
-  ["What is a Fest Pass?", "Your free registration for the fest. Every student gets their own, and you tick the events you want to join while filling it in."],
+const questions: [string, string][] = [
+  ["How do I register?", "Each event has its own Google Form. Press the button on an event to open it, and fill in one for every event you want to join."],
   ["When does registration close?", `Online registration closes on ${formatDay(fest.registrationCloses)}. After that you can register on the spot while places remain.`],
-  ["Do I have to pay?", `${free.length ? `${list(["The Fest Pass", ...free])} are free.` : "The Fest Pass is free."}${paid.length ? ` ${paid.map((e) => `${e.title} costs ₹${forms[e.slug].fee} per ${forms[e.slug].mates_max ? "team" : "person"}`).join(". ")}.` : ""}`],
-  ...(paid.length ? [["How do I pay?", `By UPI. You pay first, then type the UTR number into the registration form.${cash.length ? ` You can also pay for ${list(cash)} in cash at the door.` : ""}`] as [string, ReactNode]] : []),
-  ["Can I join more events later?", "Yes. Open the registration form, choose \"I already have a pass\", and tick the events you want to add."],
-  ...waiting.map((e): [string, ReactNode] => [`What if ${e.title} is full?`, `It takes ${forms[e.slug].capacity} ${forms[e.slug].mates_max ? "teams" : "people"}. Anyone after that goes on a waitlist.`]),
+  ["Do I have to pay?", "The Communication Workshop is free, and so is visiting or running a Startup Valley stall. Business Ladder and Idea Point cost ₹100 per team, and the Quiz costs ₹20 per team."],
+  ["What if Business Ladder is full?", "It takes 20 teams. Anyone after that goes on a waitlist."],
   ["How do coupons work?", "Startup Valley stalls sell for real money, and you pay them with IEDC coupons."],
-  ];
-};
+];
 
 /**
  * The fest page is one long fuse. It is lit under the countdown, burns through
- * all five events as you scroll, and goes off at the Fest Pass.
+ * all five events as you scroll, and goes off at the end.
  */
 const FestPage = () => {
   usePageScroll();
@@ -136,7 +124,8 @@ const FestPage = () => {
   const [has3D] = useState(canRender3D);
   const [caught, setCaught] = useState(0);
   const closed = registrationClosed();
-  const { events: forms } = useFestForms();
+  const { links } = useFormLinks();
+  const open = closed ? [] : festEvents.filter((e) => links[e.slug]);
   const blown = caught > festEvents.length;
 
   useEffect(() => {
@@ -170,8 +159,7 @@ const FestPage = () => {
             <p className="display mt-6 text-xl">{festDates} {festMonthYear.split(" ")[1]}</p>
             <p className="mt-1 text-white/80">{fest.venue}</p>
             <div className="pointer-events-auto mt-7 flex flex-wrap gap-2.5">
-              {!closed && <Link to="/fest/register" className="btn btn-flame">Get your Fest Pass <ArrowRight size={16} /></Link>}
-              <button onClick={() => jumpTo("lineup")} className={`btn ${closed ? "btn-flame" : "btn-line"}`}>See the events <ArrowDown size={16} /></button>
+              <button onClick={() => jumpTo("lineup")} className="btn btn-flame">See the events <ArrowDown size={16} /></button>
             </div>
           </motion.div>
         </div>
@@ -210,7 +198,7 @@ const FestPage = () => {
         <div className="wrap">
           <Fuse onReach={setCaught}>
             <div className="space-y-28 pb-36 pt-28 lg:space-y-44 lg:pb-36 lg:pt-40">
-              {festEvents.map((e, i) => <Chapter key={e.slug} event={e} form={forms[e.slug]} index={i} lit={caught > i} />)}
+              {festEvents.map((e, i) => <Chapter key={e.slug} event={e} link={links[e.slug]} index={i} lit={caught > i} />)}
             </div>
             <div data-fuse className="h-1" />
           </Fuse>
@@ -223,11 +211,15 @@ const FestPage = () => {
               animate={blown || reduced ? { scale: 1, y: 0, opacity: 1 } : { scale: 0.5, y: 50, opacity: 0 }}
               transition={{ type: "spring", stiffness: 210, damping: 15 }}
             />
-            <h2 className="title mt-5">{closed ? "Online registration has closed" : "One free pass for both days"}</h2>
+            <h2 className="title mt-5">{closed ? "Online registration has closed" : "Pick your events"}</h2>
             <p className="mx-auto mt-3 max-w-[48ch] leading-relaxed text-white/80">
-              {closed ? "You can still register on the spot while places remain." : `Every student gets their own. Tick the events you want and you're in. Online registration closes on ${formatDay(fest.registrationCloses)}.`}
+              {closed ? "You can still register on the spot while places remain." : tie(`${open.length ? "Each event has its own form. " : ""}Online registration closes on ${formatDay(fest.registrationCloses)}.`)}
             </p>
-            {!closed && <Link to="/fest/register" className="btn btn-flame mt-7">Get your Fest Pass <ArrowRight size={16} /></Link>}
+            {open.length > 0 && (
+              <ul className="mx-auto mt-7 flex max-w-[720px] flex-wrap justify-center gap-2.5">
+                {open.map((e) => <li key={e.slug}><a href={links[e.slug]} target="_blank" rel="noopener noreferrer" className="btn btn-flame">{e.slug === "startup-valley" ? "Run a stall" : e.title} <ArrowUpRight size={16} aria-hidden="true" /></a></li>)}
+              </ul>
+            )}
           </div>
         </div>
       </section>
@@ -257,7 +249,7 @@ const FestPage = () => {
             <Link to="/#contact" className="btn btn-ink mt-5">Ask the IEDC team</Link>
           </div>
           <div>
-            {answers(forms).map(([q, a]) => (
+            {questions.map(([q, a]) => (
               <details key={q} className="faq group border-b border-ink/15 first:border-t">
                 <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-lg font-semibold [&::-webkit-details-marker]:hidden">
                   {q} <Plus size={19} className="shrink-0 transition-transform duration-300 group-open:rotate-45" aria-hidden="true" />
