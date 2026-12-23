@@ -12,9 +12,7 @@ export type EmblemName = "bolt" | "star" | "target" | "cup" | "bulb" | "rocket";
 export type FestSlug = "business-ladder" | "startup-valley" | "communication-workshop" | "quiz" | "idea-point";
 
 export const fest = {
-  name: "IGNITE IEDC CEM Fest",
-  /** For buttons and other tight spots. */
-  shortName: "IGNITE Fest",
+  name: "IEDC Fest",
   startDate: "2027-01-13",
   endDate: "2027-01-14",
   venue: "College of Engineering Muttathara",

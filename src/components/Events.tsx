@@ -19,7 +19,7 @@ const chip = { before: "Featured Event", during: "On right now", after: "Feature
 const FestWords = ({ onEnter }: { onEnter: (e: MouseEvent<HTMLAnchorElement>) => void }) => (
   <>
     <p className="inline-flex items-center gap-1.5 rounded-full bg-flame px-3 py-1.5 text-[0.8125rem] font-semibold leading-none text-ink"><Star size={13} fill="currentColor" aria-hidden="true" /> {chip[getFestStatus().phase]}</p>
-    <h3 className="mt-4 text-[2.4rem] leading-[1.02]">IEDC Fest <span className="block text-flame">{year}</span></h3>
+    <h3 className="mt-4 text-[2.4rem] leading-[1.02]">{fest.name} <span className="block text-flame">{year}</span></h3>
     <p className="mt-4 flex items-center gap-2 text-[0.9375rem]"><CalendarDays size={16} className="shrink-0 text-flame" aria-hidden="true" /> {festDates} {year}</p>
     <p className="mt-1.5 flex items-start gap-2 text-[0.9375rem] leading-snug"><MapPin size={16} className="mt-0.5 shrink-0 text-flame" aria-hidden="true" /> {fest.venue}</p>
     <Link to="/fest" onClick={onEnter} className="btn mt-5 !min-h-[42px] shadow-[inset_0_0_0_1.5px_#FF7A2F] after:absolute after:inset-0 hover:bg-flame hover:text-ink">Know More <ArrowRight size={16} /></Link>

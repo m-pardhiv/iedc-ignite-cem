@@ -1,4 +1,4 @@
--- The Google Form behind each Register button for IGNITE IEDC CEM Fest.
+-- The Google Form behind each Register button for IEDC Fest.
 --
 -- Run in the Supabase dashboard: SQL Editor > New query > paste > Run. Running it again is safe.
 --

@@ -258,7 +258,7 @@ const Header = () => {
                 <button onClick={signOut} className="btn glass-btn">Logout</button>
               </div>
             )}
-            <Link to="/fest" className="btn btn-flame !min-h-[40px] select-none !px-4 !text-sm" {...itemProps(FEST)}>{fest.shortName}</Link>
+            <Link to="/fest" className="btn btn-flame !min-h-[40px] select-none !px-4 !text-sm" {...itemProps(FEST)}>{fest.name}</Link>
             <button className="glass-icon grid h-10 w-10 place-items-center rounded-full lg:hidden" onClick={() => setOpen(!open)} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
               {open ? <X size={20} /> : <Menu size={20} />}
             </button>

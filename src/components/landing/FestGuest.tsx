@@ -33,7 +33,7 @@ const FestGuest = () => {
   return (
     <aside className="landing-glass pointer-events-auto flex w-full items-center justify-between gap-3 rounded-[22px] p-3 pl-4 lg:block lg:w-[320px] lg:rounded-[26px] lg:p-5" aria-label={fest.name}>
       <div className="min-w-0">
-        <p className="display text-base leading-tight lg:text-lg">{fest.shortName}</p>
+        <p className="display text-base leading-tight lg:text-lg">{fest.name}</p>
         <p className="mt-0.5 text-[0.8125rem] text-white/80 lg:text-sm">{festDates} {y}</p>
       </div>
       {phase === "before" ? (

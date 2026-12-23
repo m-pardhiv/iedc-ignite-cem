@@ -142,7 +142,7 @@ const Manage = () => {
   }, [uid, loadMe]);
   useEffect(() => {
     const before = document.title;
-    document.title = "Registration links, IGNITE Fest";
+    document.title = "Registration links, IEDC Fest";
     const robots = Object.assign(document.createElement("meta"), { name: "robots", content: "noindex, nofollow" });
     document.head.append(robots);
     return () => { document.title = before; robots.remove(); };
@@ -159,7 +159,7 @@ const Manage = () => {
     <div className="min-h-screen bg-mist text-ink">
       <header className="border-b border-ink/15 bg-paper">
         <div className="mx-auto flex min-h-[68px] max-w-[760px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-2">
-          <Link to="/fest" className="display text-lg">IGNITE Fest</Link>
+          <Link to="/fest" className="display text-lg">IEDC Fest</Link>
           <div className="flex min-w-0 items-center gap-3 text-sm"><span className="min-w-0 truncate text-steel">{me.email}</span><button className="btn btn-line-dark !px-4 !text-sm" onClick={signOut}><LogOut size={15} /> Sign out</button></div>
         </div>
       </header>

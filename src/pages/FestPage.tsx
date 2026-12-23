@@ -153,8 +153,7 @@ const FestPage = () => {
             initial={{ y: 26, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.9, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
           >
             <h1 className="leading-none">
-              <span className="block text-[clamp(3.2rem,8vw,6rem)] leading-[0.95]">{fest.name.split(" ")[0]}</span>{" "}
-              <span className="mt-2 block text-[clamp(1.5rem,3.3vw,2.5rem)]">{fest.name.split(" ").slice(1).join(" ")}</span>
+              <span className="block text-[clamp(3rem,7.4vw,5.5rem)] leading-[0.95]">{fest.name}</span>
             </h1>
             <p className="display mt-6 text-xl">{festDates} {festMonthYear.split(" ")[1]}</p>
             <p className="mt-1 text-white/80">{fest.venue}</p>
