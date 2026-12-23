@@ -1,98 +1,70 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ── Design System: Playful Geometric ────────────────────── */
+/* ── Base tokens. The theme itself lives in components/fest/fest.css ────────────────────── */
 
 @layer base {
   :root {
-    /* Core palette */
-    --bg:              #FFFDF5;
-    --fg:              #1E293B;
-    --muted:           #F1F5F9;
-    --muted-fg:        #64748B;
-    --accent:          #8B5CF6;
-    --accent-fg:       #FFFFFF;
-    --secondary:       #F472B6;
-    --tertiary:        #FBBF24;
-    --quaternary:      #34D399;
-    --border:          #E2E8F0;
-    --card:            #FFFFFF;
-    --ring:            #8B5CF6;
-
-    /* Shadows */
-    --shadow-pop:      4px 4px 0px 0px #1E293B;
-    --shadow-pop-lg:   6px 6px 0px 0px #1E293B;
-    --shadow-pop-sm:   2px 2px 0px 0px #1E293B;
-    --shadow-pop-pink: 6px 6px 0px 0px #F472B6;
-    --shadow-pop-card: 8px 8px 0px 0px #E2E8F0;
-
-    /* Radii */
-    --radius-sm:    8px;
-    --radius-md:    16px;
-    --radius-lg:    24px;
-
-    /* Shadcn tokens */
-    --background: 50 100% 98%;
-    --foreground: 215 28% 17%;
+    /* shadcn tokens */
+    --background: 160 15% 92%;
+    --foreground: 195 75% 9%;
     --card: 0 0% 100%;
-    --card-foreground: 215 28% 17%;
+    --card-foreground: 195 75% 9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 215 28% 17%;
-    --primary: 258 90% 66%;
+    --popover-foreground: 195 75% 9%;
+    --primary: 193 66% 17%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 330 97% 71%;
-    --secondary-foreground: 215 28% 17%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 20% 45%;
-    --accent: 258 90% 66%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 84% 60%;
+    --secondary: 170 14% 87%;
+    --secondary-foreground: 195 75% 9%;
+    --muted: 165 14% 90%;
+    --muted-foreground: 194 22% 31%;
+    --accent: 170 14% 87%;
+    --accent-foreground: 195 75% 9%;
+    --destructive: 2 78% 46%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 91%;
-    --input: 0 0% 100%;
-    --ring: 258 90% 66%;
-    --radius: 0.5rem;
-    --sidebar-background: 50 100% 98%;
-    --sidebar-foreground: 215 28% 17%;
-    --sidebar-primary: 258 90% 66%;
+    --border: 180 11% 82%;
+    --input: 180 9% 76%;
+    --ring: 22 100% 59%;
+    --radius: 0.625rem;
+    --sidebar-background: 150 12% 97%;
+    --sidebar-foreground: 195 75% 9%;
+    --sidebar-primary: 193 66% 17%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 210 40% 96%;
-    --sidebar-accent-foreground: 215 28% 17%;
-    --sidebar-border: 214 32% 91%;
-    --sidebar-ring: 258 90% 66%;
+    --sidebar-accent: 170 14% 87%;
+    --sidebar-accent-foreground: 195 75% 9%;
+    --sidebar-border: 180 11% 82%;
+    --sidebar-ring: 22 100% 59%;
   }
 
   .dark {
-    --background: 215 28% 7%;
-    --foreground: 210 40% 98%;
-    --card: 215 28% 10%;
-    --card-foreground: 210 40% 98%;
-    --popover: 215 28% 10%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 258 90% 66%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 330 97% 71%;
-    --secondary-foreground: 215 28% 17%;
-    --muted: 215 28% 17%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 258 90% 66%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 62% 30%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 215 28% 20%;
-    --input: 215 28% 17%;
-    --ring: 258 90% 66%;
-    --sidebar-background: 215 28% 7%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 258 90% 66%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 215 28% 17%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 215 28% 20%;
-    --sidebar-ring: 258 90% 66%;
+    --background: 195 75% 9%;
+    --foreground: 160 15% 95%;
+    --card: 194 66% 13%;
+    --card-foreground: 160 15% 95%;
+    --popover: 194 66% 13%;
+    --popover-foreground: 160 15% 95%;
+    --primary: 22 100% 59%;
+    --primary-foreground: 195 75% 9%;
+    --secondary: 193 60% 20%;
+    --secondary-foreground: 160 15% 95%;
+    --muted: 193 60% 17%;
+    --muted-foreground: 180 12% 72%;
+    --accent: 193 60% 20%;
+    --accent-foreground: 160 15% 95%;
+    --destructive: 2 78% 46%;
+    --destructive-foreground: 160 15% 95%;
+    --border: 193 45% 24%;
+    --input: 193 45% 28%;
+    --ring: 22 100% 59%;
+    --sidebar-background: 195 75% 9%;
+    --sidebar-foreground: 160 15% 95%;
+    --sidebar-primary: 22 100% 59%;
+    --sidebar-primary-foreground: 195 75% 9%;
+    --sidebar-accent: 193 60% 20%;
+    --sidebar-accent-foreground: 160 15% 95%;
+    --sidebar-border: 193 45% 24%;
+    --sidebar-ring: 22 100% 59%;
   }
 }
 
@@ -112,124 +84,13 @@
   }
 
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    background-color: var(--bg);
-    color: var(--fg);
     @apply bg-background text-foreground;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Outfit', system-ui, sans-serif;
-  }
 }
 
-/* ── Scrollbar ─────────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 8px; }
-::-webkit-scrollbar-track { background: var(--muted); }
-::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #7c3aed; }
-
-/* ── Pop Shadow Utilities ──────────────────────────────────── */
-.shadow-pop        { box-shadow: var(--shadow-pop); }
-.shadow-pop-lg     { box-shadow: var(--shadow-pop-lg); }
-.shadow-pop-sm     { box-shadow: var(--shadow-pop-sm); }
-.shadow-pop-pink   { box-shadow: var(--shadow-pop-pink); }
-.shadow-pop-card   { box-shadow: var(--shadow-pop-card); }
-
-/* ── Dot pattern background ────────────────────────────────── */
-.dot-pattern {
-  background-image: radial-gradient(circle, #CBD5E1 1.5px, transparent 1.5px);
-  background-size: 24px 24px;
-}
-
-/* ── Diagonal stripe fill ──────────────────────────────────── */
-.stripe-pattern {
-  background-image: repeating-linear-gradient(
-    45deg,
-    transparent,
-    transparent 4px,
-    rgba(139,92,246,0.12) 4px,
-    rgba(139,92,246,0.12) 8px
-  );
-}
-
-/* ── Button: Candy ─────────────────────────────────────────── */
-.btn-candy {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.5rem;
-  background-color: #8B5CF6;
-  color: white;
-  font-weight: 700;
-  font-family: 'Outfit', sans-serif;
-  border-radius: 9999px;
-  border: 2px solid #1E293B;
-  box-shadow: var(--shadow-pop);
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-  cursor: pointer;
-  user-select: none;
-}
-.btn-candy:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: var(--shadow-pop-lg);
-}
-.btn-candy:active {
-  transform: translate(2px, 2px);
-  box-shadow: var(--shadow-pop-sm);
-}
-
-/* ── Button: Secondary ─────────────────────────────────────── */
-.btn-outline {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.5rem;
-  background-color: transparent;
-  color: #1E293B;
-  font-weight: 700;
-  font-family: 'Outfit', sans-serif;
-  border-radius: 9999px;
-  border: 2px solid #1E293B;
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-  cursor: pointer;
-}
-.btn-outline:hover {
-  background-color: #FBBF24;
-}
-
-/* ── Sticker Card ──────────────────────────────────────────── */
-.card-sticker {
-  background: white;
-  border: 2px solid #1E293B;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-pop-card);
-  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.card-sticker:hover {
-  transform: rotate(-1deg) scale(1.02);
-  box-shadow: var(--shadow-pop-pink);
-}
-
-/* ── Wiggle animation ──────────────────────────────────────── */
-@keyframes wiggle {
-  0%, 100% { transform: rotate(0deg); }
-  25%       { transform: rotate(6deg); }
-  75%       { transform: rotate(-6deg); }
-}
-.hover-wiggle:hover {
-  animation: wiggle 0.4s ease-in-out;
-}
-
-/* ── Pop-in entrance ───────────────────────────────────────── */
-@keyframes pop-in {
-  0%   { transform: scale(0.8); opacity: 0; }
-  70%  { transform: scale(1.05); }
-  100% { transform: scale(1); opacity: 1; }
-}
-.pop-in {
-  animation: pop-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
+::-webkit-scrollbar-thumb { border-radius: 4px; }
 
 /* ── Marquee ───────────────────────────────────────────────── */
 @keyframes marquee {
@@ -241,46 +102,6 @@
 }
 .marquee-track:hover {
   animation-play-state: paused;
-}
-
-/* ── Input focus: hard color shadow ─────────────────────────── */
-.input-playful {
-  background: white;
-  border: 2px solid #CBD5E1;
-  border-radius: var(--radius-sm);
-  padding: 0.75rem 1rem;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  transition: all 0.2s ease;
-  box-shadow: 4px 4px 0px transparent;
-  width: 100%;
-  color: #1E293B;
-}
-.input-playful:focus {
-  outline: none;
-  border-color: #8B5CF6;
-  box-shadow: 4px 4px 0px #8B5CF6;
-}
-.input-playful::placeholder {
-  color: #94a3b8;
-}
-
-/* ── Section squiggle divider SVG ───────────────────────────── */
-.squiggle-divider {
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  line-height: 0;
-}
-
-/* ── Accessible motion reduction ────────────────────────────── */
-@media (prefers-reduced-motion: reduce) {
-  .btn-candy, .btn-candy:hover, .btn-candy:active,
-  .card-sticker, .card-sticker:hover,
-  .hover-wiggle:hover, .marquee-track {
-    animation: none;
-    transform: none;
-    transition: none;
-  }
 }
 
 /* ── Line clamp ──────────────────────────────────────────────── */
@@ -390,13 +211,13 @@
   animation: float-idle 5s ease-in-out infinite;
 }
 
-/* ── Scatter indicator (dev: shows scattered start positions) ── */
-/* Remove in production — only for visual testing */
-/* .debug-scatter { outline: 2px dashed red; } */
-
 /* ── Lenis smooth scroll HTML override ─────────────────────── */
 html.lenis, html.lenis body {
   height: auto;
+}
+/* Lenis drives scrolling itself; native smoothing on top makes it lag and miss */
+html.lenis {
+  scroll-behavior: auto !important;
 }
 .lenis.lenis-smooth {
   scroll-behavior: auto !important;
@@ -407,9 +228,7 @@ html.lenis, html.lenis body {
 
 /* ── Enhanced reduced-motion: kills all GSAP + Framer transforms */
 @media (prefers-reduced-motion: reduce) {
-  .btn-candy, .btn-candy:hover, .btn-candy:active,
-  .card-sticker, .card-sticker:hover,
-  .hover-wiggle:hover, .marquee-track,
+  .marquee-track,
   .float-idle, .elastic-in, .fold-in-once,
   [data-stagger], [data-fold-stagger] {
     animation: none !important;

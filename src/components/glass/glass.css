@@ -1,0 +1,159 @@
+/*
+ * Liquid glass header. The body, the labels and the lens are siblings, with the
+ * lens on top: a backdrop filter only sees what is painted beneath it, and this
+ * is what lets the lens bend the labels as it slides across them.
+ */
+.glass {
+  --glass-text: rgb(255 255 255 / 0.93);
+  --glass-strong: #fff;
+  --glass-tint: rgb(12 52 66 / 0.3);
+  /* Narrows what shows through, so labels stay readable over any photo. */
+  --glass-level: saturate(1.75) brightness(0.55);
+  --glass-rim: 255 255 255;
+  --glass-shadow: 0 14px 34px -14px rgb(2 14 19 / 0.7), 0 2px 6px rgb(2 14 19 / 0.18);
+  --lens-fill: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.06) 48%, rgb(255 255 255 / 0.13));
+  color: var(--glass-strong);
+}
+.glass[data-tone="light"] {
+  --glass-text: rgb(6 33 42 / 0.9);
+  --glass-strong: #06212a;
+  --glass-tint: rgb(255 255 255 / 0.36);
+  --glass-level: saturate(1.5) contrast(0.5) brightness(1.36);
+  --glass-shadow: 0 14px 34px -16px rgb(6 33 42 / 0.45), 0 1px 3px rgb(6 33 42 / 0.12);
+  --lens-fill: linear-gradient(180deg, rgb(6 33 42 / 0.07), rgb(6 33 42 / 0.15));
+}
+
+.glass-bar { position: relative; height: 52px; border-radius: 26px; }
+.glass-body, .glass-sheet {
+  background: var(--glass-tint);
+  box-shadow: var(--glass-shadow);
+  /* Spelled out because older Safari ignores variables here. */
+  -webkit-backdrop-filter: blur(12px) saturate(1.75) brightness(0.55);
+  backdrop-filter: blur(12px) var(--glass-level);
+  transition: background-color 0.45s, box-shadow 0.45s;
+}
+.glass[data-tone="light"] .glass-body { -webkit-backdrop-filter: blur(12px) saturate(1.5) contrast(0.5) brightness(1.36); }
+.glass-body { position: absolute; inset: 0; border-radius: inherit; }
+.glass[data-refract] .glass-body {
+  backdrop-filter: blur(2px) url(#glass-bar) var(--glass-level);
+}
+
+/* Light caught on the rim. It is brightest nearest the pointer and glints again on the far side. */
+.glass-rim::before, .glass-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.25px;
+  border-radius: inherit;
+  background:
+    radial-gradient(150px 90px at var(--mx, 18%) var(--my, 0%), rgb(var(--glass-rim) / var(--near, 0)), transparent),
+    linear-gradient(168deg, rgb(var(--glass-rim) / 0.62), rgb(var(--glass-rim) / 0.12) 34%, rgb(var(--glass-rim) / 0.08) 62%, rgb(var(--glass-rim) / 0.42));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+.glass-rim { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+/* The same light, spilling softly inside the glass. */
+.glass-rim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(130px 70px at var(--mx, 18%) var(--my, 0%), rgb(255 255 255 / 0.16), transparent);
+  opacity: var(--near, 0);
+}
+.glass-rim::before, .glass-rim::after { transition: opacity 0.35s; }
+
+/* Ring that spreads through the bar from the point you chose. */
+.glass-ring {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 260px;
+  height: 260px;
+  margin: -130px;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 46%, rgb(255 255 255 / 0.34) 60%, rgb(255 255 255 / 0.05) 66%, transparent 70%);
+  opacity: 0;
+}
+
+.glass-row { position: relative; display: flex; height: 100%; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0 6px 0 8px; }
+.glass-link {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--glass-text);
+  font-size: 0.875rem;
+  font-weight: 550;
+  transition: color 0.3s;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.glass-link[data-lit] { color: var(--glass-strong); }
+.glass-brand, .glass-icon { transition: color 0.45s; }
+/* The bulb's base is near black, so on dark glass it sits on a pale disc. */
+.glass-logo { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; transition: background-color 0.45s; }
+.glass[data-tone="dark"] .glass-logo { background: rgb(247 249 248 / 0.94); }
+.glass .glass-btn { min-height: 40px; padding-inline: 1rem; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent); }
+.glass .glass-btn:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+
+.glass-lens {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  pointer-events: none;
+  background: var(--lens-fill);
+  box-shadow:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.62),
+    inset 1px 0 0.5px rgb(255 255 255 / 0.22),
+    inset -1px 0 0.5px rgb(255 255 255 / 0.22),
+    inset 0 -1px 0.5px rgb(255 255 255 / 0.32),
+    inset 0 -7px 12px -8px rgb(255 255 255 / 0.4),
+    0 5px 14px -5px rgb(2 14 19 / 0.45);
+}
+.glass[data-refract] .glass-lens { backdrop-filter: url(#glass-lens) saturate(1.25) brightness(1.08); }
+/* A window's reflection crossing the lens when a choice lands. */
+.glass-glint {
+  position: absolute;
+  inset: -30% auto -30% 0;
+  width: 58%;
+  background: linear-gradient(100deg, transparent 8%, rgb(255 255 255 / 0.16) 30%, rgb(255 255 255 / 0.85) 48%, rgb(255 255 255 / 0.25) 58%, transparent 80%);
+  opacity: 0;
+}
+
+/* Small screens: the links drop down on a sheet of the same glass. It holds more to read, so it is frosted more. */
+.glass-sheet {
+  position: absolute;
+  inset: calc(100% + 8px) 0 auto;
+  padding: 8px;
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--glass-tint), rgb(8 40 51 / 0.8) 55%);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+  transform-origin: calc(100% - 26px) 0;
+  transition: transform 0.45s cubic-bezier(0.2, 1.25, 0.35, 1), opacity 0.2s, visibility 0s, background-color 0.45s;
+}
+.glass[data-tone="light"] .glass-sheet { background: rgb(255 255 255 / 0.78); }
+.glass-sheet[data-closed] { visibility: hidden; opacity: 0; transform: scale(0.86, 0.6); transition: transform 0.22s ease-in, opacity 0.2s, visibility 0s 0.22s; }
+.glass-sheet a { display: block; border-radius: 18px; padding: 0.75rem 1rem; font-weight: 550; }
+.glass-sheet a:active, .glass-sheet a[aria-current] { background: color-mix(in srgb, currentColor 12%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-sheet, .glass-sheet[data-closed] { transform: none; transition: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { --glass-tint: rgb(12 52 66 / 0.92); }
+  .glass[data-tone="light"] { --glass-tint: rgb(247 249 248 / 0.94); }
+}
+/*
+ * Solid for anyone who asks for more contrast. Not tied to reduced transparency:
+ * Windows reports that whenever its own window effects are off, often just for speed.
+ */
+@media (prefers-contrast: more) {
+  .glass { --glass-tint: #0f3d4a; }
+  .glass[data-tone="light"] { --glass-tint: #f7f9f8; }
+}

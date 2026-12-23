@@ -88,17 +88,17 @@ const Register = () => {
 
   if (showSuccess) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-red-50 via-orange-50 to-yellow-50 flex items-center justify-center p-4">
-        <Card className="w-full max-w-md shadow-2xl border-0 text-center">
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="w-full max-w-md border-0 shadow-none text-center">
           <CardContent className="pt-6">
             <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <CheckCircle className="w-10 h-10 text-green-600" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Registration Successful!</h2>
-            <p className="text-gray-600 mb-4">
+            <h2 className="text-2xl font-bold text-ink mb-2">Registration Successful!</h2>
+            <p className="text-steel mb-4">
               Welcome to IEDC! Your account has been created successfully.
             </p>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-steel">
               You will be redirected to the login page in a few seconds...
             </p>
           </CardContent>
@@ -108,26 +108,26 @@ const Register = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-red-50 via-orange-50 to-yellow-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-2xl">
         <Button
           variant="ghost"
-          className="mb-4 text-gray-600 hover:text-red-600"
+          className="mb-4 text-steel hover:text-[#A83A08]"
           onClick={() => navigate('/')}
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Home
         </Button>
         
-        <Card className="shadow-2xl border-0">
+        <Card className="border-0 shadow-none">
           <CardHeader className="space-y-1 text-center">
-            <div className="w-16 h-16 bg-gradient-to-br from-red-600 to-orange-600 rounded-full flex items-center justify-center mx-auto mb-4">
+            <div className="w-16 h-16 bg-petrol rounded-full flex items-center justify-center mx-auto mb-4">
               <span className="text-white font-bold text-2xl">I</span>
             </div>
-            <CardTitle className="text-2xl font-bold text-gray-900">
+            <CardTitle className="text-2xl font-bold text-ink">
               Start Your Innovation Journey
             </CardTitle>
-            <CardDescription className="text-gray-600">
+            <CardDescription className="text-steel">
               Join IEDC and become part of the entrepreneurial community
             </CardDescription>
           </CardHeader>
@@ -136,7 +136,7 @@ const Register = () => {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="fullName" className="text-gray-700">Full Name *</Label>
+                  <Label htmlFor="fullName" className="text-ink">Full Name *</Label>
                   <div className="relative">
                     <User className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                     <Input
@@ -153,7 +153,7 @@ const Register = () => {
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-gray-700">Email *</Label>
+                  <Label htmlFor="email" className="text-ink">Email *</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                     <Input
@@ -172,7 +172,7 @@ const Register = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="password" className="text-gray-700">Password *</Label>
+                  <Label htmlFor="password" className="text-ink">Password *</Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                     <Input
@@ -189,7 +189,7 @@ const Register = () => {
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="designation" className="text-gray-700">Designation *</Label>
+                  <Label htmlFor="designation" className="text-ink">Designation *</Label>
                   <div className="relative">
                     <Briefcase className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                     <Input
@@ -208,7 +208,7 @@ const Register = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="phone" className="text-gray-700">Phone Number</Label>
+                  <Label htmlFor="phone" className="text-ink">Phone Number</Label>
                   <Input
                     id="phone"
                     name="phone"
@@ -220,7 +220,7 @@ const Register = () => {
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="organization" className="text-gray-700">Organization/Institution</Label>
+                  <Label htmlFor="organization" className="text-ink">Organization/Institution</Label>
                   <Input
                     id="organization"
                     name="organization"
@@ -233,7 +233,7 @@ const Register = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="interests" className="text-gray-700">Areas of Interest</Label>
+                <Label htmlFor="interests" className="text-ink">Areas of Interest</Label>
                 <Input
                   id="interests"
                   name="interests"
@@ -245,7 +245,7 @@ const Register = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="experience" className="text-gray-700">Experience Level</Label>
+                <Label htmlFor="experience" className="text-ink">Experience Level</Label>
                 <Textarea
                   id="experience"
                   name="experience"
@@ -260,18 +260,18 @@ const Register = () => {
             <CardFooter className="flex flex-col space-y-4">
               <Button
                 type="submit"
-                className="w-full bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700"
+                className="w-full bg-flame text-ink hover:bg-gold"
                 size="lg"
                 disabled={loading}
               >
                 {loading ? 'Creating Account...' : 'Start Your Journey'}
               </Button>
               
-              <div className="text-center text-sm text-gray-600">
+              <div className="text-center text-sm text-steel">
                 Already have an account?{' '}
                 <Button 
                   variant="link" 
-                  className="p-0 h-auto text-red-600 hover:text-red-700"
+                  className="p-0 h-auto text-[#A83A08] hover:text-ink"
                   onClick={() => navigate('/login')}
                   type="button"
                 >

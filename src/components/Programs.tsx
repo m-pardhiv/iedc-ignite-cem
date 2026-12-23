@@ -1,272 +1,132 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Minus, ArrowRight, Rocket, BookOpen, Handshake, Code } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { lazy, Suspense, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { BookOpen, Check, Code, Handshake, Rocket } from "lucide-react";
+import EmberField from "@/components/EmberField";
+import Reveal from "@/components/Reveal";
+import { canRender3D } from "@/lib/webgl";
+import { useOnScreen } from "@/lib/useOnScreen";
 
-gsap.registerPlugin(ScrollTrigger);
+const ProgramsScene = lazy(() => import("@/components/three/ProgramsScene"));
 
-const isMobile = () =>
-  typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches;
-
-/* ── Program accent config ─────────────────────────────────── */
-const programConfig = [
+const programs = [
   {
-    title: 'Startup Incubation',
-    duration: '6–12 months',
-    description:
-      'Comprehensive support for early-stage startups including mentorship, workspace, and funding opportunities.',
-    features: ['Dedicated workspace', '1:1 mentorship', 'Funding connections', 'Legal support'],
+    title: "Startup Incubation",
+    duration: "6–12 months",
+    description: "Comprehensive support for early-stage startups including mentorship, workspace, and funding opportunities.",
+    features: ["Dedicated workspace", "1:1 mentorship", "Funding connections", "Legal support"],
     icon: Rocket,
-    accentBg: '#EDE9FE',
-    accentColor: '#8B5CF6',
-    badgeBg: '#8B5CF6',
-    badgeFg: '#FFFFFF',
   },
   {
-    title: 'Entrepreneur Bootcamp',
-    duration: '3 months',
-    description:
-      'Intensive program covering all aspects of entrepreneurship from ideation to business model validation.',
-    features: ['Weekly workshops', 'Industry experts', 'Peer networking', 'Demo day'],
+    title: "Entrepreneur Bootcamp",
+    duration: "3 months",
+    description: "Intensive program covering all aspects of entrepreneurship from ideation to business model validation.",
+    features: ["Weekly workshops", "Industry experts", "Peer networking", "Demo day"],
     icon: BookOpen,
-    accentBg: '#FDF2FF',
-    accentColor: '#F472B6',
-    badgeBg: '#F472B6',
-    badgeFg: '#1E293B',
   },
   {
-    title: 'Mentorship Program',
-    duration: 'Ongoing',
-    description:
-      'Connect with successful entrepreneurs and industry leaders for personalized guidance and support.',
-    features: ['Expert mentors', 'Monthly sessions', 'Industry insights', 'Network access'],
+    title: "Mentorship Program",
+    duration: "Ongoing",
+    description: "Connect with successful entrepreneurs and industry leaders for personalized guidance and support.",
+    features: ["Expert mentors", "Monthly sessions", "Industry insights", "Network access"],
     icon: Handshake,
-    accentBg: '#FFFBEB',
-    accentColor: '#D97706',
-    badgeBg: '#FBBF24',
-    badgeFg: '#1E293B',
   },
   {
-    title: 'Tech Innovation Lab',
-    duration: '4 months',
-    description:
-      'Focus on technology-driven solutions with access to cutting-edge tools and resources.',
-    features: ['Latest tech stack', 'Research support', 'Patent guidance', 'Tech partnerships'],
+    title: "Tech Innovation Lab",
+    duration: "4 months",
+    description: "Focus on technology-driven solutions with access to cutting-edge tools and resources.",
+    features: ["Latest tech stack", "Research support", "Patent guidance", "Tech partnerships"],
     icon: Code,
-    accentBg: '#ECFDF5',
-    accentColor: '#059669',
-    badgeBg: '#34D399',
-    badgeFg: '#1E293B',
   },
 ];
 
-// Entry offsets — rows alternate left/right convergence
-const rowOffsets = [-80, 80, -80, 80];
+/** Two things from each program, mixed up, so you can start from what you need. */
+const needs = [0, 1].flatMap((pick) => programs.map((p, i) => ({ text: p.features[pick * 2], program: i })));
 
+/** A turntable with one object per program. Turn it, tap an object, or pick what you need. */
 const Programs = () => {
-  const navigate = useNavigate();
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
-  const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const btnRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const mobile = isMobile();
-    
-    // Header section fade+slide
-    if (headerRef.current) {
-      gsap.fromTo(headerRef.current,
-        { opacity: 0, y: 40 },
-        { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out',
-          scrollTrigger: { trigger: headerRef.current, start: 'top 85%', toggleActions: 'play none none reverse' }
-        }
-      );
-    }
-
-    // Each accordion row — entrance animation
-    if (rowRefs.current.length) {
-      gsap.fromTo(rowRefs.current,
-        {
-          x: (i) => (mobile ? rowOffsets[i] * 0.3 : rowOffsets[i]),
-          y: mobile ? 20 : 40,
-          opacity: 0,
-        },
-        {
-          x: 0,
-          y: 0,
-          opacity: 1,
-          duration: 0.7,
-          stagger: 0.1,
-          ease: 'elastic.out(1, 0.6)',
-          scrollTrigger: {
-            trigger: rowRefs.current[0]?.parentElement,
-            start: 'top 85%',
-            toggleActions: 'play none none reverse',
-          }
-        }
-      );
-    }
-
-    return () => {
-      ScrollTrigger.getAll().forEach(t => t.kill());
-    };
-  }, []);
+  const stage = useRef<HTMLDivElement>(null);
+  const near = useOnScreen(stage, "100px");
+  const [has3D] = useState(canRender3D);
+  const [current, setCurrent] = useState(0);
+  const [need, setNeed] = useState<string | null>(null);
+  const program = programs[current];
+  const choose = (i: number, from: string | null = null) => {
+    setCurrent(i);
+    setNeed(from);
+  };
 
   return (
-    <section id="programs" className="py-24 relative overflow-hidden" style={{ background: '#FFFDF5' }}>
-      {/* BG decorative accent blob */}
-      <div
-        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[600px] h-48 opacity-10 pointer-events-none rounded-full"
-        style={{ background: '#8B5CF6', filter: 'blur(60px)' }}
-      />
+    <section id="programs" className="stage-bg section overflow-hidden [--gx:28%] [--gy:58%]">
+      <EmberField />
+      <div className="wrap">
+        <Reveal className="grid items-end gap-5 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
+          <div>
+            <p className="font-semibold text-white/75">Initiatives</p>
+            <h2 className="title mt-2">Core Programs</h2>
+          </div>
+          <p className="max-w-[56ch] leading-relaxed text-white/80">
+            Proven methodologies backed by years of experience in nurturing
+            successful entrepreneurs. Apply to find the right fit for your venture.
+          </p>
+        </Reveal>
 
-      <div className="relative z-10 max-w-6xl mx-auto px-6 lg:px-8">
-
-        {/* Header row */}
-        <div ref={headerRef} className="flex flex-col lg:flex-row gap-12 lg:gap-24 mb-16" style={{ opacity: 0 }}>
-          <div className="lg:w-2/5">
-            {/* Section label */}
-            <div className="flex items-center gap-3 mb-6">
-              <span
-                className="px-4 py-1.5 text-xs font-bold tracking-widest uppercase rounded-full border-2 border-[#1E293B]"
-                style={{ background: '#FBBF24', fontFamily: "'Outfit', sans-serif" }}
-              >
-                Initiatives
-              </span>
-            </div>
-
-            <h2
-              className="text-4xl md:text-5xl xl:text-6xl font-extrabold leading-[1.05] tracking-tight mb-6"
-              style={{ fontFamily: "'Outfit', sans-serif", color: '#1E293B' }}
-            >
-              Core
-              <br />
-              <span style={{ color: '#8B5CF6' }}>Programs</span>
-            </h2>
-
-            <p className="text-base leading-relaxed mb-8" style={{ color: '#475569', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-              Proven methodologies backed by years of experience in nurturing
-              successful entrepreneurs. Apply to find the right fit for your venture.
-            </p>
-
-            {/* Apply Now button hidden for now */}
+        <div className="mt-8 grid items-center gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
+          <div ref={stage} className="h-[300px] sm:h-[400px] lg:-ml-10">
+            {has3D
+              ? <Suspense><ProgramsScene active={near} current={current} onPick={(i) => choose(i)} /></Suspense>
+              : <div className="grid h-full place-items-center"><program.icon size={180} strokeWidth={0.8} className="text-gold" aria-hidden="true" /></div>}
           </div>
 
-          {/* Accordion */}
-          <div className="lg:w-3/5">
-            <div className="border-t-2 border-[#E2E8F0]">
-              {programConfig.map((program, index) => {
-                const isOpen = openIndex === index;
-                const Icon = program.icon;
-
-                return (
-                  <div
-                    key={index}
-                    ref={(el) => { rowRefs.current[index] = el; }}
-                    className="border-b-2 border-[#E2E8F0]"
-                    style={{ willChange: 'transform, opacity' }}
-                  >
-                    <button
-                      className="w-full py-7 flex items-center justify-between text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] group"
-                      onClick={() => setOpenIndex(isOpen ? null : index)}
-                      aria-expanded={isOpen}
-                    >
-                      <div className="flex items-center gap-4">
-                        {/* Icon bubble */}
-                        <motion.div
-                          whileHover={{ rotate: [0, -10, 10, 0] }}
-                          transition={{ duration: 0.4 }}
-                          className="w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center border-2 border-[#1E293B] transition-all duration-200"
-                          style={{ background: isOpen ? program.badgeBg : program.accentBg }}
-                        >
-                          <Icon
-                            size={18}
-                            strokeWidth={2.5}
-                            style={{ color: isOpen ? program.badgeFg : program.accentColor }}
-                          />
-                        </motion.div>
-
-                        <h3
-                          className="text-xl md:text-2xl font-bold transition-colors"
-                          style={{
-                            fontFamily: "'Outfit', sans-serif",
-                            color: isOpen ? program.accentColor : '#1E293B',
-                          }}
-                        >
-                          {program.title}
-                        </h3>
-                      </div>
-
-                      {/* Plus/minus in a circle */}
-                      <motion.div
-                        animate={{ rotate: isOpen ? 180 : 0 }}
-                        transition={{ duration: 0.25 }}
-                        className="w-9 h-9 rounded-full border-2 border-[#1E293B] flex items-center justify-center flex-shrink-0"
-                        style={{ background: isOpen ? '#1E293B' : 'transparent', color: isOpen ? 'white' : '#1E293B' }}
-                      >
-                        {isOpen ? <Minus size={16} strokeWidth={2.5} /> : <Plus size={16} strokeWidth={2.5} />}
-                      </motion.div>
-                    </button>
-
-                    <AnimatePresence>
-                      {isOpen && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.3, ease: 'easeInOut' }}
-                          className="overflow-hidden"
-                        >
-                          <div className="pb-7 ml-14 pr-4 flex flex-col md:flex-row gap-8">
-                            <div className="md:w-1/2">
-                              <span
-                                className="inline-block px-3 py-1.5 rounded-full border-2 border-[#1E293B] text-xs font-bold mb-4"
-                                style={{ background: program.badgeBg, color: program.badgeFg, fontFamily: "'Outfit', sans-serif" }}
-                              >
-                                {program.duration}
-                              </span>
-                              <p className="text-sm leading-relaxed" style={{ color: '#475569' }}>
-                                {program.description}
-                              </p>
-                            </div>
-                            <div className="md:w-1/2">
-                              <h4 className="text-xs font-bold tracking-widest uppercase mb-4" style={{ color: '#94a3b8' }}>
-                                Key Features
-                              </h4>
-                              <ul className="space-y-2.5">
-                                {program.features.map((feature, fi) => (
-                                  <motion.li
-                                    key={fi}
-                                    initial={{ opacity: 0, x: -10 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    transition={{ delay: fi * 0.07 }}
-                                    className="flex items-center gap-3 text-sm font-medium"
-                                    style={{ color: '#1E293B' }}
-                                  >
-                                    <span
-                                      className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 border-2 border-[#1E293B] text-xs font-bold"
-                                      style={{ background: program.badgeBg, color: program.badgeFg }}
-                                    >
-                                      ✓
-                                    </span>
-                                    {feature}
-                                  </motion.li>
-                                ))}
-                              </ul>
-                            </div>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                );
-              })}
+          <div>
+            <div className="grid grid-cols-2 gap-1.5" role="tablist" aria-label="Programs">
+              {programs.map((p, i) => (
+                <button
+                  key={p.title}
+                  role="tab"
+                  id={`program-tab-${i}`}
+                  aria-selected={i === current}
+                  aria-controls="program-panel"
+                  onClick={() => choose(i)}
+                  className={`relative flex min-h-[48px] items-center gap-2.5 rounded-[10px] px-3.5 text-left text-sm font-semibold leading-tight transition-colors ${i === current ? "text-ink" : "bg-white/[0.06] text-white/85 hover:bg-white/[0.12]"}`}
+                >
+                  {i === current && <motion.span layoutId="program-tab" className="absolute inset-0 rounded-[10px] bg-flame" transition={{ type: "spring", stiffness: 380, damping: 34 }} />}
+                  <p.icon size={17} className="relative shrink-0" aria-hidden="true" /><span className="relative">{p.title}</span>
+                </button>
+              ))}
+            </div>
+            <div id="program-panel" role="tabpanel" aria-labelledby={`program-tab-${current}`} className="mt-6 min-h-[272px] sm:min-h-[228px]">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div key={current} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }}>
+                  <h3 className="text-2xl">{program.title}</h3>
+                  <p className="mt-1.5 font-semibold text-gold">{program.duration}</p>
+                  <p className="mt-3 max-w-[48ch] leading-relaxed text-white/85">{program.description}</p>
+                  <h4 className="mt-5 text-sm font-semibold text-white/75 [font-stretch:100%] [letter-spacing:0]">Key Features</h4>
+                  <ul className="mt-2.5 grid grid-cols-2 gap-x-6 gap-y-2">
+                    {program.features.map((f) => (
+                      <li key={f} className={`flex items-center gap-2.5 text-[0.9375rem] transition-colors ${f === need ? "font-semibold text-gold" : ""}`}><Check size={16} className="shrink-0 text-gold" aria-hidden="true" /> {f}</li>
+                    ))}
+                  </ul>
+                </motion.div>
+              </AnimatePresence>
             </div>
           </div>
         </div>
 
+        <div className="mt-10 border-t border-white/15 pt-7">
+          <h3 className="text-lg">What do you need most right now?</h3>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {needs.map((n) => (
+              <button
+                key={n.text}
+                onClick={() => choose(n.program, n.text)}
+                aria-pressed={need === n.text}
+                className={`min-h-[42px] rounded-full px-4 text-sm font-semibold transition-colors ${need === n.text ? "bg-gold text-ink" : "bg-white/[0.08] text-white hover:bg-white/[0.16]"}`}
+              >
+                {n.text}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );

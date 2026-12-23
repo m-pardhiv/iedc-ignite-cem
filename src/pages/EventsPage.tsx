@@ -1,165 +1,109 @@
-import React from "react";
-import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import { ArrowLeft, Calendar } from "lucide-react";
-import { pastEventsData } from "@/lib/eventsData";
+import { useRef } from "react";
+import { Link } from "react-router-dom";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import ignoWave from "@/assets/igno/wave.webp";
+import { dateParts, eventPhotos, eventsNewestFirst, isStillUpcoming } from "@/lib/eventStyle";
+import type { EventData } from "@/lib/eventsData";
+import { fest, festDates, festEvents, festMonthYear, formatDay, getFestStatus } from "@/lib/festData";
+import { usePageScroll } from "@/lib/scroll";
 
-// Page transition variants — matches existing EventDetail pattern
-const pageVariants = {
-  initial: { opacity: 0, y: 24 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] } },
-  exit:    { opacity: 0, y: -16, transition: { duration: 0.3, ease: "easeIn" } },
-};
+const total = eventsNewestFirst.length + 1;
+const GROUNDS = ["bg-petrol text-white", "bg-white text-ink", "bg-ink text-white"];
 
-const categoryColors: Record<string, { bg: string; fg: string }> = {
-  Inauguration:                     { bg: "#FBBF24", fg: "#1E293B" },
-  Networking:                       { bg: "#34D399", fg: "#1E293B" },
-  "Networking & Women Empowerment": { bg: "#F472B6", fg: "#1E293B" },
-  Hackathon:                        { bg: "#8B5CF6", fg: "#FFFFFF" },
-};
-
-const EventsPage: React.FC = () => {
-  const navigate = useNavigate();
-
-  // Sort by date — newest first
-  const allEvents = [...pastEventsData]
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
+/** Full-width card that pins under the header while the next one slides over it. */
+const StackCard = ({ index, to, label, ground, children, art }: {
+  index: number; to: string; label: string; ground: string;
+  children: React.ReactNode; art: React.ReactNode;
+}) => {
+  const ref = useRef<HTMLLIElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const scale = useTransform(scrollYProgress, [0, 1], [1, index === total - 1 ? 1 : 0.93]);
   return (
-    <motion.div
-      variants={pageVariants}
-      initial="initial"
-      animate="animate"
-      exit="exit"
-      className="min-h-screen"
-      style={{ background: "#FFFDF5" }}
-    >
-      <Header />
-
-      {/* Decorative blobs */}
-      <div
-        className="fixed -top-24 -right-24 w-96 h-96 rounded-full pointer-events-none opacity-10"
-        style={{ background: "#8B5CF6" }}
-      />
-      <div
-        className="fixed top-60 -left-20 w-64 h-64 rounded-full pointer-events-none opacity-10"
-        style={{ background: "#F472B6" }}
-      />
-
-      <div className="relative z-10 max-w-6xl mx-auto px-6 lg:px-8 pt-32 pb-24">
-
-        {/* Back button */}
-        <button
-          onClick={() => navigate("/")}
-          className="flex items-center gap-2 mb-10 font-semibold text-sm transition-all hover:-translate-x-1"
-          style={{ color: "#475569", fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+    <li ref={ref} className="lg:sticky" style={{ top: `${92 + index * 10}px` }}>
+      <motion.div style={{ scale }} className="origin-top">
+        <Link
+          to={to}
+          aria-label={label}
+          className={`group grid overflow-hidden rounded-[14px] shadow-[0_-8px_30px_-14px_rgb(6_33_42/0.35)] lg:min-h-[400px] lg:grid-cols-2 ${ground}`}
         >
-          <ArrowLeft size={16} />
-          Back to Home
-        </button>
+          <div className="flex flex-col justify-between gap-8 p-6 md:p-9">{children}</div>
+          <div className="relative flex min-h-[260px] items-center justify-center overflow-hidden p-6 pt-0 lg:p-8">{art}</div>
+        </Link>
+      </motion.div>
+    </li>
+  );
+};
 
-        {/* Page heading */}
-        <div className="mb-12">
-          <div className="flex items-center gap-3 mb-4">
-            <span
-              className="px-4 py-1.5 text-xs font-bold tracking-widest uppercase rounded-full border-2 border-[#1E293B]"
-              style={{ background: "#F472B6", color: "#1E293B", fontFamily: "'Outfit', sans-serif" }}
-            >
-              All Events
-            </span>
-          </div>
-          <h1
-            className="text-4xl md:text-5xl xl:text-6xl font-extrabold leading-[1.05] tracking-tight"
-            style={{ fontFamily: "'Outfit', sans-serif", color: "#1E293B" }}
-          >
-            Every{" "}
-            <span style={{ color: "#8B5CF6" }}>Moment</span> We've Built Together
-          </h1>
-          <p
-            className="mt-4 text-[#475569] max-w-xl font-medium"
-            style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-          >
-            Browse all our past and upcoming events — from hackathons to networking sessions.
-            Click any card to view the full event page.
-          </p>
-        </div>
+/** Three prints that fan out on hover, or the poster alone when there are no photos. */
+const Prints = ({ event }: { event: EventData }) => {
+  const photos = eventPhotos(event).slice(1, 3).map((p) => p.src);
+  const frame = "rounded-md shadow-[0_12px_28px_-10px_rgb(6_33_42/0.55)] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]";
+  return (
+    <>
+      {photos[0] && <img src={photos[0]} alt="" loading="lazy" className={`${frame} absolute left-[7%] aspect-[3/4] h-[62%] -rotate-[5deg] object-cover group-hover:-translate-x-3 group-hover:-rotate-[8deg]`} />}
+      {photos[1] && <img src={photos[1]} alt="" loading="lazy" className={`${frame} absolute right-[7%] aspect-[3/4] h-[62%] rotate-[5deg] object-cover group-hover:translate-x-3 group-hover:rotate-[8deg]`} />}
+      <img src={event.mainImage} alt="" loading="lazy" className={`${frame} relative max-h-[250px] max-w-[88%] object-contain group-hover:-translate-y-2 lg:max-h-[92%] ${photos.length ? "lg:max-w-[62%]" : ""}`} />
+    </>
+  );
+};
 
-        {/* Cards grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-          {allEvents.map((event, i) => {
-            const cfg = categoryColors[event.category] ?? { bg: "#8B5CF6", fg: "#fff" };
+const EventsPage = () => {
+  usePageScroll();
+  return (
+    <div className="min-h-screen bg-mist text-ink">
+      <Header />
+      <main className="wrap pb-28 pt-28 md:pt-36">
+        <h1 className="max-w-[17ch] text-[clamp(2.1rem,4.4vw,3.25rem)] leading-[1.06]">
+          Every Moment We've Built Together
+        </h1>
+        <p className="lede mb-12 mt-4 max-w-[56ch] text-steel">
+          Browse all our past and upcoming events — from hackathons to networking sessions. Click any card to view the full event page.
+        </p>
 
+        <ol className="space-y-5 lg:space-y-8">
+          <StackCard index={0} to="/fest" label={`${fest.name}, ${festDates}`} ground="bg-flame text-ink" art={<img src={ignoWave} alt="" className="h-[250px] w-auto transition-transform duration-500 group-hover:-translate-y-2 lg:h-[340px]" />}>
+            <p className="font-semibold">{getFestStatus().phase === "after" ? "Fest" : "Next up"}</p>
+            <div>
+              <h2 className="text-[clamp(1.75rem,3.1vw,2.5rem)] leading-[1.05]">{fest.name}</h2>
+              <p className="mt-3 font-semibold">{festDates} {festMonthYear.split(" ")[1]}</p>
+              <ul className="mt-5 max-w-[430px] text-[0.9375rem]">
+                {festEvents.map((e) => (
+                  <li key={e.slug} className="flex justify-between gap-4 border-t border-ink/25 py-1.5">
+                    <span className="font-semibold">{e.title}</span>
+                    <span>{e.days.length > 1 ? "Both days" : formatDay(e.days[0])}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <span className="btn btn-ink self-start">Go to the fest <ArrowRight size={16} /></span>
+          </StackCard>
+
+          {eventsNewestFirst.map((e, i) => {
+            const { day, month, year } = dateParts(e.date);
             return (
-              <motion.div
-                key={event.id}
-                initial={{ opacity: 0, y: 40 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: i * 0.06, ease: [0.23, 1, 0.32, 1] }}
-                whileHover={{ y: -6, boxShadow: "8px 8px 0 #1E293B" }}
-                onClick={() => navigate(`/events/${event.slug}`)}
-                className="relative rounded-2xl border-2 border-[#1E293B] overflow-hidden cursor-pointer bg-white"
-                style={{
-                  aspectRatio: "3 / 4",
-                  boxShadow: "5px 5px 0 #1E293B",
-                }}
-              >
-                {/* Cover image */}
-                <img
-                  src={event.mainImage}
-                  alt={event.title}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 hover:scale-105"
-                  style={{ objectPosition: event.slug === "foundher" ? "center 10%" : "center" }}
-                />
-
-                {/* Gradient overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#1E293B]/90 via-[#1E293B]/30 to-transparent" />
-
-                {/* Upcoming badge */}
-                {event.isUpcoming && (
-                  <div className="absolute top-3 right-3 z-10">
-                    <span
-                      className="px-2.5 py-1 rounded-full text-[10px] font-bold border-2 border-[#1E293B]"
-                      style={{ background: "#FBBF24", color: "#1E293B", fontFamily: "'Outfit', sans-serif" }}
-                    >
-                      Upcoming
-                    </span>
-                  </div>
-                )}
-
-                {/* Category badge */}
-                <div className="absolute top-3 left-3 z-10">
-                  <span
-                    className="px-2.5 py-1 rounded-full text-[10px] font-bold border-2 border-[#1E293B]"
-                    style={{ background: cfg.bg, color: cfg.fg, fontFamily: "'Outfit', sans-serif" }}
-                  >
-                    {event.category}
-                  </span>
+              <StackCard key={e.slug} index={i + 1} to={`/events/${e.slug}`} label={`${e.title}, ${e.date}`} ground={GROUNDS[i % GROUNDS.length]} art={<Prints event={e} />}>
+                <div className="flex items-start justify-between gap-6">
+                  <p className="flex display items-end gap-2.5 leading-none">
+                    <span className="text-[3.25rem] leading-[0.78]">{day}</span>
+                    <span className="text-sm font-medium leading-tight">{month}<br />{year}</span>
+                  </p>
+                  {isStillUpcoming(e) && <span className="rounded-full bg-flame px-3.5 py-1 text-sm font-semibold text-ink">Upcoming</span>}
                 </div>
-
-                {/* Bottom text */}
-                <div className="absolute bottom-0 left-0 right-0 p-4 z-10">
-                  <h3
-                    className="text-white font-extrabold text-sm md:text-base leading-tight mb-1.5 line-clamp-2"
-                    style={{ fontFamily: "'Outfit', sans-serif" }}
-                  >
-                    {event.title}
-                  </h3>
-                  <span
-                    className="flex items-center gap-1.5 text-white/70 text-[10px] font-semibold"
-                    style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-                  >
-                    <Calendar size={10} />
-                    {event.date}
-                  </span>
+                <div>
+                  <p className="text-sm font-semibold opacity-80">{e.category}</p>
+                  <h2 className="mt-1.5 text-[1.625rem] leading-[1.14]">{e.title}</h2>
+                  <p className="mt-3 line-clamp-3 max-w-[52ch] text-[0.9375rem] leading-relaxed opacity-85">{e.description}</p>
                 </div>
-              </motion.div>
+              </StackCard>
             );
           })}
-        </div>
-
-      </div>
-    </motion.div>
+        </ol>
+      </main>
+      <Footer />
+    </div>
   );
 };
 

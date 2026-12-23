@@ -1,0 +1,211 @@
+/*
+ * Theme: deep teal and cool mist. Flame, amber and ember belong to Igno and to
+ * things you can press. Nothing else on the site is warm.
+ */
+:root {
+  --ink: #06212a;
+  --petrol: #0f3d4a;
+  --petrol-2: #17505f;
+  --mist: #e8eeec;
+  --paper: #f7f9f8;
+  --slate: #3d5860;
+  --flame: #ff7a2f;
+  --amber: #ffb347;
+  --ember: #e5342b;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body { font-family: "Archivo", system-ui, sans-serif; background: var(--mist); color: var(--ink); }
+/* Scoped to body so it outranks the Tailwind reset. */
+body :is(h1, h2, h3, h4, .display) {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-stretch: 120%;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+::selection { background: var(--flame); color: var(--ink); }
+::-webkit-scrollbar-track { background: var(--mist); }
+::-webkit-scrollbar-thumb, ::-webkit-scrollbar-thumb:hover { background: var(--petrol); }
+:where(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--flame); outline-offset: 3px; }
+
+/* Loading screen: the landing stage's teal and glow. "lighten" drops the video's own backdrop, so no box shows. */
+.ignite-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(62% 56% at 50% 46%, rgb(38 112 130 / .5), rgb(20 74 90 / .28) 45%, transparent) var(--ink);
+  transition: opacity var(--ease);
+}
+.ignite-loader[data-leaving] { opacity: 0; pointer-events: none; }
+.ignite-loader video {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(84vw, 420px);
+  max-height: 68svh;
+  mix-blend-mode: lighten;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+/* One scale for the whole site. Only the landing stage goes bigger. */
+.wrap { width: 100%; max-width: 1120px; margin-inline: auto; padding-inline: 1.5rem; }
+/* The landing stage's teal light, for dark sections. Move the pool with --gx / --gy. */
+.stage-bg {
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+  --edges: linear-gradient(var(--ink), rgb(6 33 42 / 0) 11rem, rgb(6 33 42 / 0) calc(100% - 11rem), var(--ink));
+  background: var(--edges), radial-gradient(56rem 34rem at var(--gx, 50%) var(--gy, 40%), rgb(38 112 130 / .62), rgb(20 74 90 / .32) 48%, transparent) var(--ink);
+}
+/* The fuse runs for several screens, so it gets a pool of light beside each event. */
+.stage-bg.fuse-bg {
+  --lit: rgb(38 112 130 / .5), rgb(20 74 90 / .26) 48%, transparent;
+  background:
+    var(--edges),
+    radial-gradient(46rem 36rem at 80% 11%, var(--lit)), radial-gradient(46rem 36rem at 20% 29%, var(--lit)),
+    radial-gradient(46rem 36rem at 80% 47%, var(--lit)), radial-gradient(46rem 36rem at 20% 64%, var(--lit)),
+    radial-gradient(46rem 36rem at 78% 80%, var(--lit)), radial-gradient(40rem 26rem at 50% 95%, var(--lit)) var(--ink);
+}
+.section { padding-block: clamp(4.5rem, 9vw, 7.5rem); }
+.title { font-size: clamp(1.75rem, 3.1vw, 2.5rem); line-height: 1.12; }
+.lede { font-size: 1.0625rem; line-height: 1.65; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.6rem 1.25rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.25s, color 0.25s, transform 0.4s var(--ease);
+}
+.btn svg { transition: transform 0.4s var(--ease); }
+.btn:hover svg { transform: translateX(3px); }
+.btn:active { transform: scale(0.97); }
+.btn-flame { background: var(--flame); color: var(--ink); }
+.btn-flame:hover { background: var(--amber); }
+.btn-ink { background: var(--ink); color: #fff; }
+.btn-ink:hover { background: var(--petrol-2); }
+.btn-line { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28); color: #fff; }
+.btn-line:hover { background: rgb(255 255 255 / 0.12); }
+.btn-line-dark { box-shadow: inset 0 0 0 1px rgb(6 33 42 / 0.25); color: var(--ink); }
+.btn-line-dark:hover { background: rgb(6 33 42 / 0.07); }
+
+/* ── Striker and match ─────────────────────────────────────── */
+.striker {
+  background-color: #041920;
+  background-image: radial-gradient(circle, rgb(255 255 255 / 0.09) 0.9px, transparent 1.2px);
+  background-size: 7px 7px;
+}
+.match-flame { transform-origin: 0 4px; animation: flame 0.5s ease-in-out infinite alternate; }
+@keyframes flame {
+  from { transform: scale(0.94, 1) rotate(-3deg); }
+  to { transform: scale(1.06, 1.12) rotate(4deg); }
+}
+.match-nudge { animation: nudge 5s var(--ease) 6s infinite; }
+@keyframes nudge { 0%, 24%, 100% { transform: none; } 8% { transform: translateX(20px); } }
+
+/* The header takes the knock when Igno lands. */
+.header-knock { animation: header-knock 0.7s var(--ease); }
+@keyframes header-knock {
+  0% { transform: translateY(0); }
+  18% { transform: translateY(-9px) rotate(-0.7deg); }
+  45% { transform: translateY(4px) rotate(0.4deg); }
+  100% { transform: none; }
+}
+
+/* ── Matchboxes, built from real faces in CSS 3D ───────────── */
+.box3d { perspective: 1100px; }
+.box3d-body {
+  --d: 46px;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 6;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(-7deg + var(--ry, 0) * -1deg)) rotateY(calc(-22deg + var(--rx, 0) * 1deg));
+  transition: transform 0.7s var(--ease);
+}
+.box3d-body > * { position: absolute; backface-visibility: hidden; }
+.box3d-front { inset: 0; transform: translateZ(calc(var(--d) / 2)); border-radius: 3px; overflow: hidden; }
+.box3d-side { top: 0; bottom: 0; right: 0; width: var(--d); transform: translateX(50%) rotateY(90deg); }
+.box3d-top { left: 0; right: 0; top: 0; height: var(--d); transform: translateY(-50%) rotateX(90deg); background: #02141a; }
+.box3d-back { inset: 0; transform: translateZ(calc(var(--d) / -2)) rotateY(180deg); }
+.box3d-drawer {
+  left: 5%; right: 5%; top: 3%; height: 60%;
+  transform: translateY(var(--slide, 0%));
+  transition: transform 0.7s var(--ease);
+  backface-visibility: visible;
+  background: linear-gradient(#e9dcc2, #cdb98f);
+  border-radius: 2px;
+}
+.box3d:is(:hover, :focus-visible, .is-open) { --slide: -34%; }
+
+/* ── Fuse, sliders ─────────────────────────────────────────── */
+.fuse-spark { animation: fuse-spark 0.32s steps(3) infinite; }
+@keyframes fuse-spark { from { transform: rotate(0) scale(0.8); } 50% { transform: rotate(24deg) scale(1.25); } to { transform: rotate(45deg) scale(0.9); } }
+
+.slider {
+  --fill: 50%;
+  display: block;
+  width: 100%;
+  height: 28px;
+  appearance: none;
+  background: linear-gradient(90deg, var(--flame) var(--fill), rgb(255 255 255 / 0.2) var(--fill)) center / 100% 5px no-repeat;
+  cursor: grab;
+}
+.slider::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgb(0 0 0 / 0.35); transition: transform 0.2s var(--ease); }
+.slider::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; }
+.slider:active { cursor: grabbing; }
+.slider:active::-webkit-slider-thumb { transform: scale(1.18); }
+
+/* ── Event strips ──────────────────────────────────────────── */
+.event-strip { flex-basis: 0; transition: flex-grow 0.8s var(--ease); }
+/* Six strips share 15 parts (10 + 5) of the row, less its gaps. */
+.event-strip-open { width: min(calc((100vw - 98px) * 0.6667), 681px); }
+
+/* ── Overlays ──────────────────────────────────────────────── */
+.overlay-fade { animation: overlay-fade 0.25s ease-out; }
+@keyframes overlay-fade { from { opacity: 0; } }
+.dialog-slide { translate: -50% -50%; animation: dialog-slide 0.5s var(--ease); }
+@keyframes dialog-slide { from { transform: translateY(36px); opacity: 0; } }
+
+.field {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 10px;
+  color: #fff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.field:focus { outline: none; border-color: var(--flame); box-shadow: 0 0 0 3px rgb(255 122 47 / 0.25); }
+.field::placeholder { color: rgb(255 255 255 / 0.55); }
+.field option { color: var(--ink); }
+
+/* Light inputs, for the coordinators' pages. */
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+  background: #fff;
+  border: 1px solid rgb(6 33 42 / 0.28);
+  border-radius: 10px;
+  color: var(--ink);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.input:focus { outline: none; border-color: #b8420b; box-shadow: 0 0 0 3px rgb(255 122 47 / 0.25); }
+.input::placeholder { color: rgb(6 33 42 / 0.58); }
+.input[aria-invalid="true"] { border-color: #a81e16; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fuse-spark, .match-flame, .match-nudge, .header-knock, .overlay-fade, .dialog-slide { animation: none !important; }
+  .box3d-body, .box3d-drawer, .event-strip, .btn { transition: none; }
+}

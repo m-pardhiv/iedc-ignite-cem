@@ -1,20 +1,15 @@
 // Shared events data — single source of truth for PastEvents listing + EventDetail route
 
-import eve3 from '../assets/images/eve3.jpg';
-import eve1 from '../assets/images/IMG_7370.jpg';
-import eve6 from '../assets/images/subled.jpeg';
+import eve3 from '../assets/images/eve3.webp';
 import eve7 from '../assets/images/women.jpeg';
 import sihImage from '../assets/images/sih.jpg';
 import iedcSummitImage from '../assets/images/iedc-summit-2026.png';
 
 // Gallery images
-import galleryEve3 from '../assets/images/eve3.jpg';
-import galleryImg7368 from '../assets/images/IMG_7368.jpg';
-import galleryImg7374 from '../assets/images/IMG_7374.jpg';
-import galleryImg7370 from '../assets/images/IMG_7370.jpg';
-import galleryEve1 from '../assets/images/eve1.jpg';
-import galleryEve2 from '../assets/images/eve2.jpg';
-import galleryImg7454 from '../assets/images/IMG_7454.jpg';
+import galleryEve3 from '../assets/images/eve3.webp';
+import galleryImg7368 from '../assets/images/IMG_7368.webp';
+import galleryImg7374 from '../assets/images/IMG_7374.webp';
+import galleryImg7370 from '../assets/images/IMG_7370.webp';
 
 // Leaders in the making images
 import leadersMain from '../assets/images/leaders-main.jpeg';

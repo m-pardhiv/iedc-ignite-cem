@@ -69,7 +69,7 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-red-50 via-orange-50 to-yellow-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <Button
           variant="ghost"
@@ -80,14 +80,14 @@ const Login = () => {
           Back to Home
         </Button>
 
-        <Card className="shadow-2xl border-0">
+        <Card className="border-0 shadow-none">
           <CardHeader className="space-y-1 pb-6">
             <div className="flex items-center justify-center mb-4">
-              <div className="w-16 h-16 bg-gradient-to-br from-red-600 to-orange-600 rounded-2xl flex items-center justify-center">
+              <div className="w-16 h-16 bg-petrol rounded-2xl flex items-center justify-center">
                 <span className="text-white font-bold text-2xl">I</span>
               </div>
             </div>
-            <CardTitle className="text-3xl font-bold text-center bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent">
+            <CardTitle className="text-3xl font-bold text-center display text-ink">
               Welcome Back
             </CardTitle>
             <CardDescription className="text-center text-base">
@@ -137,7 +137,7 @@ const Login = () => {
 
               <div className="flex items-center justify-between">
                 <div className="text-sm">
-                  <a href="#" className="text-red-600 hover:text-red-700 font-medium">
+                  <a href="#" className="text-[#A83A08] hover:text-ink font-medium">
                     Forgot password?
                   </a>
                 </div>
@@ -147,18 +147,18 @@ const Login = () => {
             <CardFooter className="flex flex-col space-y-4">
               <Button
                 type="submit"
-                className="w-full bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 h-11 text-base font-semibold"
+                className="w-full bg-flame text-ink hover:bg-gold h-11 text-base font-semibold"
                 disabled={loading}
               >
                 {loading ? 'Signing in...' : 'Sign In'}
               </Button>
 
-              <div className="text-center text-sm text-gray-600">
+              <div className="text-center text-sm text-steel">
                 Don't have an account?{' '}
                 <button
                   type="button"
                   onClick={() => { navigate('/'); setTimeout(() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }), 300); }}
-                  className="text-red-600 hover:text-red-700 font-semibold"
+                  className="text-[#A83A08] hover:text-ink font-semibold"
                 >
                   Register here
                 </button>

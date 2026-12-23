@@ -19,17 +19,19 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				outfit: ["'Outfit'", "system-ui", "sans-serif"],
-				jakarta: ["'Plus Jakarta Sans'", "system-ui", "sans-serif"],
+				sans: ["'Archivo'", "system-ui", "sans-serif"],
 			},
 			colors: {
-				/* ── Playful Geometric palette ── */
-				cream:       '#FFFDF5',
-				foreground2: '#1E293B',
-				accent2:     '#8B5CF6',
-				secondary2:  '#F472B6',
-				tertiary:    '#FBBF24',
-				quaternary:  '#34D399',
+				/* ── Theme. Warm colours are for Igno and things you can press ── */
+				ink:     '#06212A',
+				petrol:  '#0F3D4A',
+				petrol2: '#17505F',
+				mist:    '#E8EEEC',
+				paper:   '#F7F9F8',
+				steel:   '#3D5860',
+				flame:   '#FF7A2F',
+				gold:    '#FFB347',
+				ember:   '#E5342B',
 				/* ── shadcn tokens ── */
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
@@ -74,13 +76,6 @@ export default {
 					border: 'hsl(var(--sidebar-border))',
 					ring: 'hsl(var(--sidebar-ring))'
 				}
-			},
-			boxShadow: {
-				'pop':    '4px 4px 0px 0px #1E293B',
-				'pop-lg': '6px 6px 0px 0px #1E293B',
-				'pop-sm': '2px 2px 0px 0px #1E293B',
-				'pop-pink':  '6px 6px 0px 0px #F472B6',
-				'pop-card':  '8px 8px 0px 0px #E2E8F0',
 			},
 			borderRadius: {
 				DEFAULT: '16px',
