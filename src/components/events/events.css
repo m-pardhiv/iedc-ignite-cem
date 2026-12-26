@@ -17,8 +17,4 @@
 .ev-item img { transition: transform 0.6s var(--ease); }
 .ev-item:is(:hover, :focus-visible) img { transform: scale(1.12); }
 
-/* The match under the stage burns down as you scroll past. */
-.ev-match { --burn: 0; }
-.ev-match-spark { left: calc(100% - var(--burn) * 88%); }
-.ev-match-ash { left: calc(100% - var(--burn) * 88%); }
 @media (prefers-reduced-motion: reduce) { .ev-dot, .ev-item img { transition: none; } }

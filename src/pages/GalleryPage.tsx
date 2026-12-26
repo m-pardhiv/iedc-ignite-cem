@@ -7,14 +7,14 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Reveal from "@/components/Reveal";
 import PhotoStage from "@/components/gallery/PhotoStage";
-import { albums, highlights } from "@/lib/eventStyle";
 import { usePageScroll } from "@/lib/scroll";
-
-const shows = [{ title: "Highlights", photos: highlights }, ...albums];
+import { useSite } from "@/lib/siteContent";
 
 const GalleryPage = () => {
   usePageScroll();
-  const [show, setShow] = useState(0);
+  const { albums, highlights } = useSite();
+  const shows = [{ title: "Highlights", to: "", photos: highlights }, ...albums];
+  const [picked, setShow] = useState(0), show = Math.min(picked, shows.length - 1);
 
   return (
     <div className="min-h-screen bg-ink text-white">
@@ -27,7 +27,7 @@ const GalleryPage = () => {
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Choose an event">
               {shows.map((s, i) => (
                 <button
-                  key={s.title}
+                  key={s.to}
                   onClick={() => setShow(i)}
                   aria-pressed={i === show}
                   className={`relative min-h-[42px] rounded-full px-4 text-left text-sm font-semibold transition-colors ${i === show ? "text-ink" : "bg-white/[0.08] hover:bg-white/[0.16]"}`}

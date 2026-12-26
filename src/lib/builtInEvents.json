@@ -1,0 +1,231 @@
+{
+  "events": [
+    {
+      "slug": "iedc-summit-2026",
+      "title": "IEDC Summit 2026",
+      "date": "2026-09-28",
+      "time": "09:00 AM onwards",
+      "category": "Summit",
+      "guest": "Kerala's top student innovators & entrepreneurs",
+      "description": "Asia's largest summit for aspiring entrepreneurs. IEDC Summit 2026 brings together Kerala's boldest student innovators for a day of ideas, ventures, and meaningful connections — under the theme \"Innovation Beyond the Future\".",
+      "highlights": [
+        "Asia's largest student entrepreneurship summit",
+        "Hosted at Sahrdaya College of Engineering & Technology, Kodakara",
+        "Inspiring keynotes, startup pitches & networking sessions",
+        "Connect with innovators, mentors & venture builders from across Kerala"
+      ],
+      "link": "https://iedcsummit.in/",
+      "banner": "site:events/iedc-summit-2026.png",
+      "photos": []
+    },
+    {
+      "slug": "smart-india-hackathon-2026",
+      "title": "Smart India Hackathon 2026",
+      "date": "2026-09-04",
+      "time": "Continuous (48 Hours)",
+      "category": "Hackathon",
+      "guest": "Internal/External Technical Evaluators",
+      "description": "A national-level hackathon where innovative teams collaborate to solve real-world challenges using technology. Teams of 6 members (at least one female candidate mandatory).",
+      "highlights": [
+        "22 functional prototypes deployed across Web, Mobile & IoT",
+        "₹25K+ worth of seed funding and cash awards distributed",
+        "Top 3 winning teams admitted to the IEDC incubation track",
+        "Mentoring feedback provided by senior software engineers"
+      ],
+      "link": "https://www.sih.gov.in/",
+      "banner": "site:events/sih.jpg",
+      "photos": []
+    },
+    {
+      "slug": "foundher",
+      "title": "FoundHer",
+      "date": "2026-08-07",
+      "time": "10:00 AM - 12:00 PM",
+      "category": "Networking & Women Empowerment",
+      "guest": "Sandy Pillai, Founder & Creative Head of Polka Dots",
+      "description": "FoundHer is an inspiring networking and women empowerment session designed to connect, motivate, and empower students through leadership, mentorship, and innovation.",
+      "highlights": [
+        "Networking with an experienced entrepreneur and creative leader",
+        "Empowering women to take initiative and contribute to campus growth",
+        "Strengthening teamwork and leadership skills",
+        "Creating opportunities for women to showcase their talents and ideas"
+      ],
+      "link": "",
+      "banner": "site:events/women.jpeg",
+      "photos": [
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.52 PM.jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.53 PM (1).jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.53 PM.jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.54 PM (1).jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.54 PM.jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.55 PM.jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.56 PM (1).jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.56 PM (2).jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.56 PM.jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.57 PM (1).jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.57 PM (2).jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.57 PM.jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.58 PM (1).jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.58 PM (2).jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.58 PM.jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.54 PM (2).jpeg"
+        },
+        {
+          "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.02 PM.jpeg"
+        }
+      ]
+    },
+    {
+      "slug": "sub-led-selection",
+      "title": "Leaders in the Making",
+      "date": "2026-07-16",
+      "time": "10:00 AM - 04:00 PM",
+      "category": "Networking",
+      "guest": "Akshara V Prabhath, Technology Fellow, KSUM",
+      "description": "Every leader, every founder, every changemaker started exactly where you are right now, with one decision to show up. IEDC Ignite kicks off this year's journey of innovation and entrepreneurship, and it starts with you. Whether you have an idea, a spark, or just curiosity, this is where it begins.",
+      "highlights": [
+        "Learn from someone who's walked the path of entrepreneurship",
+        "Welcome Akshara V Prabhath to share insights, experience, and guidance",
+        "Guidance for every student ready to build something of their own",
+        "This is your chance to ask, learn, and get inspired directly — don't just attend, engage"
+      ],
+      "link": "",
+      "banner": "site:events/leaders-main.jpeg",
+      "photos": [
+        {
+          "src": "site:leaders/WhatsApp Image 2026-08-08 at 3.08.26 PM.jpeg"
+        },
+        {
+          "src": "site:leaders/WhatsApp Image 2026-08-08 at 3.08.27 PM.jpeg"
+        },
+        {
+          "src": "site:leaders/WhatsApp Image 2026-08-08 at 3.08.29 PM (1).jpeg"
+        },
+        {
+          "src": "site:leaders/WhatsApp Image 2026-08-08 at 3.08.29 PM.jpeg"
+        },
+        {
+          "src": "site:leaders/WhatsApp Image 2026-08-08 at 3.08.30 PM (1).jpeg"
+        },
+        {
+          "src": "site:leaders/WhatsApp Image 2026-08-08 at 3.08.30 PM.jpeg"
+        },
+        {
+          "src": "site:leaders/WhatsApp Image 2026-08-08 at 3.08.31 PM.jpeg"
+        },
+        {
+          "src": "site:leaders/WhatsApp Image 2026-08-08 at 3.16.50 PM.jpeg"
+        },
+        {
+          "src": "site:leaders/WhatsApp Image 2026-08-08 at 3.16.51 PM.jpeg"
+        },
+        {
+          "src": "site:leaders/WhatsApp Image 2026-08-08 at 3.16.52 PM (1).jpeg"
+        },
+        {
+          "src": "site:leaders/WhatsApp Image 2026-08-08 at 3.16.52 PM.jpeg"
+        }
+      ]
+    },
+    {
+      "slug": "iedc-inauguration-ideation-summit",
+      "title": "IEDC Inauguration & Ideation Summit",
+      "date": "2024-11-10",
+      "time": "09:30 AM - 04:30 PM",
+      "category": "Inauguration",
+      "guest": "Dr. Elizabeth Thomas (Director of Tech Innovations)",
+      "description": "The official launch of the IEDC Venture Hub at CEM, celebrated with an inspiring keynote panel. This landmark session defined the goals and operational roadmap for our new student-led incubation facilities.",
+      "highlights": [
+        "Official launch of the new Incubation Lab workspace",
+        "Interactive panel discussing student entrepreneurship funding",
+        "Showcased 10+ student-led hardware/software prototypes",
+        "500+ student attendees from multiple engineering streams"
+      ],
+      "link": "",
+      "banner": "site:events/eve3.webp",
+      "photos": [
+        {
+          "src": "site:events/eve3.webp",
+          "caption": "Inauguration Stage"
+        },
+        {
+          "src": "site:events/IMG_7368.webp",
+          "caption": "Keynote Address"
+        },
+        {
+          "src": "site:events/IMG_7374.webp",
+          "caption": "Panel Discussion"
+        },
+        {
+          "src": "site:events/IMG_7370.webp",
+          "caption": "Student Showcase"
+        }
+      ]
+    }
+  ],
+  "homeGallery": [
+    {
+      "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.57 PM.jpeg",
+      "caption": "FoundHer"
+    },
+    {
+      "src": "site:leaders/WhatsApp Image 2026-08-08 at 3.16.51 PM.jpeg",
+      "caption": "Leaders in the Making"
+    },
+    {
+      "src": "site:events/IMG_7374.webp",
+      "caption": "IEDC Inauguration & Ideation Summit"
+    },
+    {
+      "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.55 PM.jpeg",
+      "caption": "FoundHer"
+    },
+    {
+      "src": "site:leaders/WhatsApp Image 2026-08-08 at 3.08.31 PM.jpeg",
+      "caption": "Leaders in the Making"
+    },
+    {
+      "src": "site:foundher/WhatsApp Image 2026-08-08 at 3.18.54 PM (1).jpeg",
+      "caption": "FoundHer"
+    },
+    {
+      "src": "site:leaders/WhatsApp Image 2026-08-08 at 3.16.52 PM.jpeg",
+      "caption": "Leaders in the Making"
+    },
+    {
+      "src": "site:events/eve3.webp",
+      "caption": "IEDC Inauguration & Ideation Summit"
+    }
+  ]
+}

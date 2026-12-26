@@ -1,34 +1,30 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { ArrowUpRight, LogOut } from "lucide-react";
-import { supabase } from "@/Intergrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import { festEvents, type FestEvent } from "@/lib/festData";
-import { loadLinks, readLink, useFormLinks } from "@/lib/festLinks";
+import { useCallback, useEffect, useLayoutEffect, useState, type FormEvent } from "react";
+import type { User } from "@supabase/supabase-js";
+import { Link, useSearchParams } from "react-router-dom";
+import { LogOut } from "lucide-react";
+import BannerDesk from "@/admin/BannerDesk";
+import { ask, sayError, supabase } from "@/admin/client";
+import { blankEvent, loadDesk, type Desk } from "@/admin/content";
+import EventForm from "@/admin/EventForm";
+import EventsDesk from "@/admin/EventsDesk";
+import GalleriesDesk from "@/admin/GalleriesDesk";
+import LinksDesk from "@/admin/LinksDesk";
+import { Card } from "@/admin/ui";
+import { scrollToTarget } from "@/lib/scroll";
+import "@/admin/desk.css";
 
 interface Me { email: string; must_change: boolean }
 
-// The generated types don't know these functions. The database checks who may call them.
-const db = supabase as unknown as { rpc: (name: string, args?: object) => PromiseLike<{ data: unknown; error: { message: string } | null }> };
-async function ask<T>(name: string, args?: object): Promise<T> {
-  const { data, error } = await db.rpc(name, args);
-  if (error) throw new Error(error.message);
-  return data as T;
-}
-const sayError = (err: unknown) =>
-  /not_allowed|permission denied|JWT/i.test(err instanceof Error ? err.message : "")
-    ? "You've been signed out, or your access has changed. Reload the page and sign in again."
-    : "That didn't go through. Check your connection and try again.";
-
-const Card = ({ title, children }: { title: string; children: ReactNode }) => (
-  <main className="grid min-h-screen place-items-center bg-mist px-5 py-16 text-ink">
-    <div className="w-full max-w-[420px] rounded-[14px] bg-white p-6 sm:p-8">
-      <h1 className="text-2xl">{title}</h1>
-      {children}
-      <Link to="/" className="mt-5 inline-flex min-h-[44px] items-center text-[0.9375rem] font-semibold underline underline-offset-4">Back to the site</Link>
-    </div>
-  </main>
-);
+/** Undefined until the browser has checked whether someone is signed in. */
+const useUser = () => {
+  const [user, setUser] = useState<User | null>();
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_, session) => setUser(session?.user ?? null));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return user;
+};
+const signOut = () => { void supabase.auth.signOut({ scope: "local" }); };
 
 const SignIn = () => {
   const [email, setEmail] = useState(""), [password, setPassword] = useState("");
@@ -66,7 +62,7 @@ const NewPassword = ({ onDone }: { onDone: () => void }) => {
       setError(/different/i.test(error.message) ? "Choose a password that isn't the temporary one." : /weak|characters/i.test(error.message) ? "That password is too easy to guess. Try a longer one." : "That didn't save. Sign out, sign in again and retry.");
       return setBusy(false);
     }
-    try { await ask("fest_password_set"); onDone(); } catch (err) { setError(sayError(err)); setBusy(false); }
+    try { await ask(supabase.rpc("fest_password_set")); onDone(); } catch (err) { setError(sayError(err)); setBusy(false); }
   };
   return (
     <Card title="Choose your password">
@@ -80,100 +76,80 @@ const NewPassword = ({ onDone }: { onDone: () => void }) => {
   );
 };
 
-/** One event and the form its Register button opens. */
-const LinkRow = ({ event, saved }: { event: FestEvent; saved: string }) => {
-  const [text, setText] = useState(saved);
-  const [busy, setBusy] = useState(false), [error, setError] = useState(""), [done, setDone] = useState(false);
-  const changed = text.trim() !== saved, id = `link-${event.slug}`;
-  const save = async (value: string) => {
-    const read = readLink(value);
-    if ("problem" in read) return setError(read.problem);
-    setBusy(true);
-    setError("");
-    try {
-      await ask("fest_save_link", { ev: event.slug, link: read.url });
-      setText(read.url);
-      await loadLinks();
-      setDone(true);
-    } catch (err) { setError(sayError(err)); }
-    setBusy(false);
-  };
+const TABS = [["events", "Events"], ["banner", "Home banner"], ["galleries", "Galleries"], ["links", "Registration links"]] as const;
+
+/** The pages behind the sign-in. Which one is open sits in the address, so Back and reload do what you'd expect. */
+const Desks = ({ email }: { email: string }) => {
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.find(([id]) => id === params.get("tab"))?.[0] ?? "events", open = tab === "events" ? params.get("event") : null;
+  const [desk, setDesk] = useState<Desk>(), [error, setError] = useState(""), [note, setNote] = useState("");
+
+  const load = useCallback(() => loadDesk().then((d) => { setDesk(d); setError(""); }, (e) => setError(sayError(e))), []);
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { scrollToTarget(0, true); }, [tab, open]);
+
+  const go = (next: Record<string, string>) => { setNote(""); setParams(next); };
+  const event = open === "new" ? blankEvent : desk?.events.find((e) => e.id === open);
+
   return (
-    <li className="rounded-[14px] bg-white p-5 sm:p-6">
-      <form onSubmit={(e) => { e.preventDefault(); void save(text); }}>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <label htmlFor={id} className="display text-lg">{event.title}</label>
-          <span className={`text-sm font-semibold ${saved ? "text-[#17683F]" : "text-steel"}`}>{saved ? "Register button is showing" : "No Register button yet"}</span>
+    <div className="min-h-screen bg-mist text-ink">
+      <header className="border-b border-ink/15 bg-paper">
+        <div className="mx-auto flex min-h-[64px] max-w-[980px] items-center justify-between gap-6 px-5 py-2">
+          <Link to="/" className="display shrink-0 text-lg">IEDC CEM</Link>
+          <div className="flex min-w-0 items-center gap-3 text-sm"><span className="hidden min-w-0 truncate text-steel sm:block">{email}</span><button className="btn btn-line-dark !px-4 !text-sm" onClick={signOut}><LogOut size={15} aria-hidden="true" /> Sign out</button></div>
         </div>
-        <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
-          <input
-            id={id} className="input" type="text" inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://forms.gle/…"
-            value={text} aria-invalid={!!error} aria-describedby={`${id}-note`}
-            onChange={(e) => { setText(e.target.value); setError(""); setDone(false); }}
-          />
-          <button className="btn btn-flame shrink-0 disabled:bg-ink/10 disabled:text-ink/60" disabled={busy || !changed}>{busy ? "Saving…" : "Save"}</button>
-        </div>
-        <p id={`${id}-note`} role={error ? "alert" : "status"} className={`text-sm ${error ? "mt-2 font-semibold text-[#A81E16]" : done && !changed ? "mt-2 text-steel" : ""}`}>
-          {error || (done && !changed ? (saved ? "Saved. It's on the site now." : "Removed from the site.") : "")}
-        </p>
-      </form>
-      {saved && (
-        <div className="mt-1 flex gap-5 text-[0.9375rem] font-semibold">
-          <a href={saved} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1 underline underline-offset-4">Open the form <ArrowUpRight size={15} aria-hidden="true" /></a>
-          <button className="min-h-[44px] underline underline-offset-4" disabled={busy} onClick={() => window.confirm(`Remove the Register button for ${event.title}?`) && void save("")}>Remove link</button>
-        </div>
-      )}
-    </li>
+        <nav className="mx-auto flex max-w-[980px] gap-1 overflow-x-auto px-3" aria-label="Admin pages">
+          {TABS.map(([id, name]) => (
+            <button key={id} onClick={() => go(id === "events" ? {} : { tab: id })} aria-current={tab === id ? "page" : undefined} className={`min-h-[46px] shrink-0 border-b-[3px] px-3 text-[0.9375rem] font-semibold transition-colors ${tab === id ? "border-flame" : "border-transparent text-steel hover:text-ink"}`}>{name}</button>
+          ))}
+        </nav>
+      </header>
+      <main className="mx-auto max-w-[980px] px-5 pb-20 pt-8">
+        {error ? (
+          <p role="alert">{error} <button className="ml-1 min-h-[44px] font-semibold underline underline-offset-4" onClick={() => void load()}>Try again</button></p>
+        ) : tab === "links" ? <LinksDesk /> : !desk ? <p role="status" className="text-steel">Loading…</p>
+          : tab === "banner" ? <BannerDesk desk={desk} onSaved={load} />
+          : tab === "galleries" ? <GalleriesDesk desk={desk} onSaved={load} />
+          : event ? <EventForm key={open} saved={event} desk={desk} onDone={async (done) => { if (done) await load(); go({}); setNote(done ?? ""); }} />
+          : (
+            <>
+              {note && <p role="status" className="mb-5 rounded-[12px] bg-[#CFE8D9] px-4 py-3 font-semibold text-[#0F4A2C]">{note}</p>}
+              <EventsDesk desk={desk} onOpen={(id) => go({ event: id })} />
+            </>
+          )}
+      </main>
+    </div>
   );
 };
 
-/** Where the admin puts each event's Google Form. */
+/** The admin page: events, the home banner, galleries and registration links. */
 const Manage = () => {
-  const { user, loading, signOut } = useAuth();
+  // The panel has its own typeface, see desk.css.
+  useLayoutEffect(() => { document.documentElement.dataset.desk = ""; return () => { delete document.documentElement.dataset.desk; }; }, []);
+  const user = useUser(), uid = user?.id;
   const [me, setMe] = useState<Me | null | undefined>();
   const [error, setError] = useState("");
-  const { links, state } = useFormLinks();
 
-  const uid = user?.id;
-  const loadMe = useCallback(() => ask<Me | null>("fest_me").then((m) => { setMe(m); setError(""); }, (e) => setError(sayError(e))), []);
+  const loadMe = useCallback(() => ask<Me | null>(supabase.rpc("fest_me")).then((m) => { setMe(m); setError(""); }, (e) => setError(sayError(e))), []);
   useEffect(() => {
     setMe(undefined);
     if (uid) void loadMe();
   }, [uid, loadMe]);
   useEffect(() => {
     const before = document.title;
-    document.title = "Registration links, IEDC Fest";
+    document.title = "Admin, IEDC CEM";
     const robots = Object.assign(document.createElement("meta"), { name: "robots", content: "noindex, nofollow" });
     document.head.append(robots);
     return () => { document.title = before; robots.remove(); };
   }, []);
 
-  if (loading) return <div className="min-h-screen bg-mist" />;
+  if (user === undefined) return <div className="min-h-screen bg-mist" />;
   if (!user) return <SignIn />;
-  if (error) return <Card title="Something went wrong"><p className="mt-3 leading-relaxed">{error}</p><button className="btn btn-ink mt-4" onClick={() => { void loadMe(); }}>Try again</button><button className="btn mt-4" onClick={signOut}>Sign out</button></Card>;
+  if (error) return <Card title="Something went wrong"><p className="mt-3 leading-relaxed">{error}</p><button className="btn btn-ink mt-4" onClick={() => void loadMe()}>Try again</button><button className="btn mt-4" onClick={signOut}>Sign out</button></Card>;
   if (me === undefined) return <div className="grid min-h-screen place-items-center bg-mist text-steel" role="status">Loading…</div>;
-  if (!me) return <Card title="No access"><p className="mt-3 leading-relaxed">{user.email} can't change the registration links.</p><button className="btn btn-ink mt-4" onClick={signOut}>Sign out</button></Card>;
-  if (me.must_change) return <NewPassword onDone={loadMe} />;
-
-  return (
-    <div className="min-h-screen bg-mist text-ink">
-      <header className="border-b border-ink/15 bg-paper">
-        <div className="mx-auto flex min-h-[68px] max-w-[760px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-2">
-          <Link to="/fest" className="display text-lg">IEDC Fest</Link>
-          <div className="flex min-w-0 items-center gap-3 text-sm"><span className="min-w-0 truncate text-steel">{me.email}</span><button className="btn btn-line-dark !px-4 !text-sm" onClick={signOut}><LogOut size={15} /> Sign out</button></div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-[760px] px-5 pb-20 pt-9">
-        <h1 className="text-[clamp(1.6rem,3vw,2.1rem)] leading-tight">Registration links</h1>
-        <p className="mt-2 max-w-[60ch] leading-relaxed text-steel">Paste each event's Google Form. Its Register button on the fest page opens that form. An event without a link says registration opens soon.</p>
-        {state === "ready" ? (
-          <ul className="mt-7 space-y-3.5">{festEvents.map((e) => <LinkRow key={e.slug} event={e} saved={links[e.slug] ?? ""} />)}</ul>
-        ) : (
-          <p role="status" className="mt-8 text-steel">{state === "loading" ? "Loading the links…" : <>The links didn't load. <button className="ml-1 min-h-[44px] font-semibold underline underline-offset-4" onClick={() => void loadLinks()}>Try again</button></>}</p>
-        )}
-      </main>
-    </div>
-  );
+  if (!me) return <Card title="No access"><p className="mt-3 leading-relaxed">{user.email} can't change the site.</p><button className="btn btn-ink mt-4" onClick={signOut}>Sign out</button></Card>;
+  if (me.must_change) return <NewPassword onDone={() => void loadMe()} />;
+  return <Desks email={me.email} />;
 };
 
 export default Manage;

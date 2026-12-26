@@ -22,7 +22,7 @@ export type Lava = ReturnType<typeof createLava>;
 
 let cracks: THREE.DataTexture | undefined;
 /** Tiling crack pattern. Red is the distance to the nearest crack, green decides which parts of the rock have any. */
-function crackTexture() {
+export function crackTexture() {
   if (cracks) return cracks;
   const N = 320, CELLS = 7, rand = seeded(2027);
   const points = Array.from({ length: CELLS * CELLS }, () => [rand(), rand()]);
@@ -93,7 +93,7 @@ export function lavaRock(lava: Lava, { color = "#0F3743", amount = 0.5, glow = 1
 }
 
 /** Crack coordinates laid flat on whichever way each triangle faces. */
-function layCracks(geo: THREE.BufferGeometry, scale: number) {
+export function layCracks(geo: THREE.BufferGeometry, scale: number) {
   const pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
   const [a, b, c, n] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   for (let i = 0; i < pos.count; i += 3) {

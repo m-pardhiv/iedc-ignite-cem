@@ -89,6 +89,9 @@
 
 }
 
+/* The page itself shows no scroll bar (it still scrolls). Lists that scroll inside a page keep theirs. */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-thumb { border-radius: 4px; }
 

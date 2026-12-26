@@ -2,9 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEv
 import { Menu, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useReducedMotion } from "framer-motion";
-import { useAuth } from "@/contexts/AuthContext";
 import logoImg from "@/assets/images/logo.png";
-import { fest } from "@/lib/festData";
 import GlassFilter, { canRefract, type GlassFilterHandle } from "@/components/glass/GlassFilter";
 import { LiquidLens } from "@/components/glass/liquidLens";
 import { useHeaderSense } from "@/components/glass/useHeaderSense";
@@ -19,8 +17,10 @@ const navLinks = [
   { label: "Team", to: "/#team" },
   { label: "Contact", to: "/#contact" },
 ];
-const FEST = "Fest";
-const pathTo = (label: string) => navLinks.find((l) => l.label === label)?.to ?? "/fest";
+/** On small screens these stay in the bar, and the rest go in the menu. */
+const inBar = ["Home", "About", "Events", "Team"];
+const inMenu = navLinks.filter((l) => !inBar.includes(l.label));
+const pathTo = (label: string) => navLinks.find((l) => l.label === label)!.to;
 
 /** The last link chosen and when. Each page mounts its own header, and this lets the next one carry on from it. */
 let lastChoice = { label: "", at: -Infinity };
@@ -32,7 +32,6 @@ const Header = () => {
   /** The link just chosen. Holds the lens there while the page scrolls past other sections. */
   const [chosen, setChosen] = useState<string | null>(() => (sinceChoice() < 1000 ? lastChoice.label : null));
   const navigate = useNavigate();
-  const { user, signOut } = useAuth();
   const still = !!useReducedMotion();
 
   const header = useRef<HTMLElement>(null);
@@ -227,7 +226,7 @@ const Header = () => {
     <header ref={header} className="glass fixed inset-x-0 top-3 z-50 px-3 md:top-4 md:px-6" data-tone={tone} data-refract={canRefract || undefined}>
       <div
         ref={bar}
-        className="glass-bar mx-auto max-w-[1072px]"
+        className="glass-bar mx-auto max-w-[1072px] lg:max-w-[860px]"
         onPointerMove={onMove}
         onPointerLeave={onLeave}
         onPointerDown={onDown}
@@ -245,38 +244,23 @@ const Header = () => {
             <span className="display hidden text-[0.9375rem] sm:block">IEDC Ignite CEM</span>
           </Link>
 
-          <nav className="hidden touch-none items-center lg:flex" aria-label="Main">
+          <nav className="flex touch-none items-center" aria-label="Main">
             {navLinks.map((l) => (
-              <Link key={l.label} to={l.to} className="glass-link" {...itemProps(l.label)}>{l.label}</Link>
+              <Link key={l.label} to={l.to} className={`glass-link ${inBar.includes(l.label) ? "" : "max-lg:hidden"}`} {...itemProps(l.label)}>{l.label}</Link>
             ))}
           </nav>
 
-          <div className="flex items-center gap-1">
-            {user && (
-              <div className="hidden items-center gap-1 lg:flex">
-                <button onClick={() => navigate("/dashboard")} className="btn glass-btn">Dashboard</button>
-                <button onClick={signOut} className="btn glass-btn">Logout</button>
-              </div>
-            )}
-            <Link to="/fest" className="btn btn-flame !min-h-[40px] select-none !px-4 !text-sm" {...itemProps(FEST)}>{fest.name}</Link>
-            <button className="glass-icon grid h-10 w-10 place-items-center rounded-full lg:hidden" onClick={() => setOpen(!open)} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
-              {open ? <X size={20} /> : <Menu size={20} />}
-            </button>
-          </div>
+          <button className="glass-icon grid h-10 w-10 place-items-center rounded-full lg:hidden" onClick={() => setOpen(!open)} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open}>
+            {open ? <X size={20} /> : <Menu size={20} />}
+          </button>
         </div>
 
         <div ref={lensEl} className="glass-lens" aria-hidden="true"><i ref={glint} className="glass-glint" /></div>
 
-        <nav className="glass-sheet lg:hidden" data-closed={!open || undefined} aria-label="Main">
-          {navLinks.map((l) => (
+        <nav className="glass-sheet lg:hidden" data-closed={!open || undefined} aria-label="More">
+          {inMenu.map((l) => (
             <Link key={l.label} to={l.to} onClick={() => choose(l.label)} aria-current={current === l.label ? "location" : undefined}>{l.label}</Link>
           ))}
-          {user && (
-            <div className="mt-2 flex gap-2 px-1 pb-1">
-              <button onClick={() => { navigate("/dashboard"); close(); }} className="btn btn-flame flex-1">Dashboard</button>
-              <button onClick={() => { signOut(); close(); }} className="btn glass-btn flex-1">Logout</button>
-            </div>
-          )}
         </nav>
       </div>
     </header>

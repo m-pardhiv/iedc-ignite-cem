@@ -19,7 +19,7 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				sans: ["'Archivo'", "system-ui", "sans-serif"],
+				sans: ["'Figtree'", "system-ui", "sans-serif"],
 			},
 			colors: {
 				/* ── Theme. Warm colours are for Igno and things you can press ── */

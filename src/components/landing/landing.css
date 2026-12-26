@@ -5,10 +5,47 @@
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.28), 0 18px 40px -20px rgb(2 14 19 / 0.8);
 }
 /* Quietens the land behind the words, so a bright seam never runs through a line of text. */
-.landing-shade { background: linear-gradient(to top, rgb(5 27 35 / 0.97), rgb(5 27 35 / 0.82) 52%, transparent); }
+.landing-shade { background: linear-gradient(to top, rgb(5 27 35 / 0.97), rgb(5 27 35 / 0.82) 52%, transparent 86%); }
 @media (min-width: 1024px) {
   .landing-shade { background: radial-gradient(48rem 18.5rem at 10% 90%, rgb(5 27 35 / 0.96), rgb(5 27 35 / 0.86) 50%, transparent); }
 }
 .landing-idea { animation: landing-idea 0.45s var(--ease); }
 @keyframes landing-idea { from { opacity: 0; transform: translateY(-8px) scale(0.94); } }
 @media (prefers-reduced-motion: reduce) { .landing-idea { animation: none; } }
+
+/* ── Stone ─────────────────────────────────────────────────── */
+/* Things cut from the same rock as the scene: a picture at rest, and the same one with its lava hotter on top. */
+.stone { position: relative; isolation: isolate; }
+.stone::before, .stone::after {
+  content: "";
+  position: absolute;
+  inset: var(--over, -5px -6px);
+  z-index: -1;
+  background: var(--cool) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.stone::before { filter: drop-shadow(0 10px 12px rgb(2 14 19 / 0.65)); }
+.stone::after { background-image: var(--hot); opacity: 0; transition: opacity 0.35s; }
+.stone:is(a, button):is(:hover, :focus-visible)::after { opacity: 1; }
+.stone-molten { --cool: url("@/assets/stone/molten.webp"); --hot: url("@/assets/stone/molten-hot.webp"); color: var(--ink); }
+.btn.stone { font-weight: 750; }
+.stone-dark { --cool: url("@/assets/stone/dark.webp"); --hot: url("@/assets/stone/dark-hot.webp"); color: #fff; }
+.stone-slab { --cool: url("@/assets/stone/bar.webp"); --hot: url("@/assets/stone/bar-hot.webp"); --over: -4px; }
+.stone-slab::after { animation: stone-breathe 4.5s ease-in-out infinite alternate; }
+@media (min-width: 1024px) {
+  .stone-slab { --cool: url("@/assets/stone/card.webp"); --hot: url("@/assets/stone/card-hot.webp"); --over: -6px; }
+  .stone-wide { --cool: url("@/assets/stone/molten-wide.webp"); --hot: url("@/assets/stone/molten-wide-hot.webp"); }
+}
+/* As wide as the button under it. */
+.fest-name { font-size: 3.25rem; }
+/* On a short screen the slab is kept clear of the letters below it. */
+@media (min-width: 1024px) and (max-height: 800px) {
+  .fest-sky aside { padding-block: 1.15rem 1.3rem; }
+  .fest-name { font-size: 2.3rem; }
+  .fest-sky dl { margin-top: 0.6rem; }
+  .fest-sky .btn { margin-top: 0.7rem; min-height: 42px; }
+}
+@keyframes stone-breathe { to { opacity: 0.85; } }
+.ember { animation: ember 1s ease-out; }
+@keyframes ember { from { filter: drop-shadow(0 0 14px rgb(255 160 60 / 0.95)) brightness(1.25); } }
+@media (prefers-reduced-motion: reduce) { .stone-slab::after, .ember { animation: none; } }

@@ -1,0 +1,26 @@
+/* Tektur has its corners cut off, like broken stone. For the main headings, the fest's name and its countdown. */
+@font-face { font-family: "Tektur"; src: url("/fonts/tektur.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+.stone-text, body .display.edged { font-family: "Tektur", "Figtree", system-ui, sans-serif; font-weight: 800; letter-spacing: 0; }
+.stone-text { filter: drop-shadow(0 3px 10px rgb(2 14 19 / 0.7)); }
+
+/* Cut from pale stone. */
+.carved {
+  background: url("@/assets/stone/pale.webp") 0 0 / 8em auto text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.035em 0 #7d6a5e);
+}
+/* Coloured like metal out of the fire. */
+.heated {
+  background: linear-gradient(180deg, #ffd98a 12%, #ffa53d 50%, #ff6d22 88%) text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 12px rgb(255 122 47 / 0.42));
+}
+/* The bright words: running lava, over a crack like the ones in the ground. */
+.molten-word { position: relative; display: inline-block; white-space: nowrap; }
+.poured { background-image: url("@/assets/stone/pour.webp"); background-size: 13em auto; animation: pour 14s ease-in-out infinite alternate; }
+@keyframes pour { to { background-position: 60% 100%; } }
+.fissure { position: absolute; left: -4%; bottom: -0.2em; width: 108%; height: 0.36em; overflow: visible; fill: #ffb04a; filter: drop-shadow(0 0 1px #ff6a1c) drop-shadow(0 0 5px #ff5a10) drop-shadow(0 0 12px rgb(255 80 10 / 0.7)); animation: smoulder 3.6s ease-in-out infinite alternate; }
+@keyframes smoulder { from { opacity: 0.7; } }
+@media (prefers-reduced-motion: reduce) { .poured, .fissure { animation: none; } }

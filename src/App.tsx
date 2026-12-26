@@ -5,9 +5,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AnimatePresence, MotionConfig } from "framer-motion";
-import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import { DESK } from "@/lib/desk";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { DESK } from "@/lib/desk";
 
 import LoadingIntro from "@/components/LoadingIntro";
 import CustomCursor from "@/components/CustomCursor";
@@ -27,12 +26,6 @@ const Manage = lazy(() => import("./pages/Manage"));
 // Tool for rendering stills of the mascot. Not part of the production build.
 const IgnoStudio = import.meta.env.DEV ? lazy(() => import("./pages/IgnoStudio")) : null;
 
-/** The header's Dashboard button only shows to someone signed in. Anyone else lands on the home page. */
-const SignedInOnly = () => {
-  const { user, loading } = useAuth();
-  return loading ? null : <Navigate to={user ? DESK : "/"} replace />;
-};
-
 const queryClient = new QueryClient();
 
 // Animated route wrapper — AnimatePresence needs to read location key
@@ -45,7 +38,7 @@ const AnimatedRoutes = () => {
         <Route path="/register" element={<Navigate to="/#contact" replace />} />
         {/* No public sign-in. The admin has their own link. */}
         <Route path="/login" element={<Navigate to="/" replace />} />
-        <Route path="/dashboard" element={<SignedInOnly />} />
+        <Route path="/dashboard" element={<Navigate to="/" replace />} />
         <Route path="/fest" element={<FestPage />} />
         {IgnoStudio && <Route path="/igno-studio" element={<Suspense><IgnoStudio /></Suspense>} />}
         <Route path={DESK} element={<Suspense fallback={<div className="min-h-screen bg-mist" />}><Manage /></Suspense>} />
@@ -86,19 +79,17 @@ const App = () => {
         <ThemeProvider>
           <CustomCursor />
           <QueryClientProvider client={queryClient}>
-            <AuthProvider>
-              <TooltipProvider>
-                <Toaster />
-                <Sonner />
-                <BrowserRouter>
-                  <MotionConfig reducedMotion="user">
-                    <StrikeProvider>
-                      <AnimatedRoutes />
-                    </StrikeProvider>
-                  </MotionConfig>
-                </BrowserRouter>
-              </TooltipProvider>
-            </AuthProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Sonner />
+              <BrowserRouter>
+                <MotionConfig reducedMotion="user">
+                  <StrikeProvider>
+                    <AnimatedRoutes />
+                  </StrikeProvider>
+                </MotionConfig>
+              </BrowserRouter>
+            </TooltipProvider>
           </QueryClientProvider>
         </ThemeProvider>
       )}

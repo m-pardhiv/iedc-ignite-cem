@@ -1,0 +1,69 @@
+import * as THREE from "three";
+import { layCracks, seeded } from "@/components/three/world/rock";
+
+const { smoothstep: ss, lerp } = THREE.MathUtils;
+const hash = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
+export const noise = (x: number, z: number) => {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = ss(x - ix, 0, 1), fz = ss(z - iz, 0, 1);
+  return lerp(lerp(hash(ix, iz), hash(ix + 1, iz), fx), lerp(hash(ix, iz + 1), hash(ix + 1, iz + 1), fx), fz);
+};
+const rough = (x: number, z: number) => noise(x, z) * 0.6 + noise(x * 2.3 + 7, z * 2.3) * 0.28 + noise(x * 5.1, z * 5.1 + 3) * 0.12;
+
+/** A sheet of rock through a grid of points, in facets. */
+function sheet(cols: number, rows: number, at: (c: number, r: number) => [number, number, number], crack: number, turn = 0) {
+  const pts = Array.from({ length: rows + 1 }, (_, r) => Array.from({ length: cols + 1 }, (_, c) => at(c, r)));
+  const pos: number[] = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const [a, b, d, e] = [pts[r][c], pts[r][c + 1], pts[r + 1][c], pts[r + 1][c + 1]];
+    if ((r + c) % 2) pos.push(...a, ...d, ...b, ...b, ...d, ...e);
+    else pos.push(...a, ...d, ...e, ...a, ...e, ...b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  layCracks(g, crack);
+  // Turned, so that the pattern never repeats along a level line.
+  const uv = g.attributes.aCrack as THREE.BufferAttribute, [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  for (let i = 0; i < uv.count; i++) { const u = uv.getX(i), v = uv.getY(i); uv.setXY(i, u * cos - v * sin, u * sin + v * cos); }
+  g.computeBoundingSphere();
+  return g;
+}
+
+/** How far the crust reaches down under Igno's feet. */
+export const CRUST = 3.6;
+/** The top of the world: a scorched plain that breaks off in front of him. `x` is where he stands. */
+export function crust(foot: number, x: number) {
+  const r = seeded(41);
+  // Across the plain towards us, over the broken edge, and back underneath.
+  const run: [z: number, y: number][] = [[-34, 0], [-27, 0], [-21, 0], [-16, 0], [-12, 0], [-9, 0], [-6.5, 0], [-4.5, 0], [-3, 0], [-1.6, 0], [-0.3, 0], [0.9, 0], [2, 0], [2.7, -0.14], [2.75, -0.7], [2.4, -1.35], [1.9, -2], [1.1, -2.65], [0, -3.1], [-2.4, -3.5], [-6, -3.6], [-13, -3.6]];
+  // Finer where it is close to us.
+  const COLS = 112, rows = [...Array(9).keys(), ...Array.from({ length: 25 }, (_, i) => 9 + i / 2)];
+  return sheet(COLS, rows.length - 1, (c, n) => {
+    const row = rows[n], from = run[Math.floor(row)], to = run[Math.ceil(row)], z0 = (from[0] + to[0]) / 2, y0 = (from[1] + to[1]) / 2, wide = 1 + Math.max(0, -z0) * 0.045;
+    const px = (c / COLS - 0.5) * 44 * wide + (r() - 0.5) * 0.24, top = row < 13;
+    const clear = ss(Math.hypot((px - x) * 0.8, z0 * 0.9), 2.6, 5.5), far = ss(-z0, 9, 32);
+    const y = top ? clear * (rough(px * 0.34, z0 * 0.3) - 0.38) * 1.25 + far * (rough(px * 0.11 + 4, z0 * 0.05) ** 1.6) * 13 * ss(Math.abs(px - x * 2), 2, 16) : (rough(px * 0.8, row) - 0.5) * 0.9 * (row > 14 ? 1 : 0.3);
+    const lip = row >= 11 && row < 19 ? (rough(px * 0.45, 9) - 0.5) * 2.3 + (rough(px * 1.7, row * 0.7) - 0.5) * 0.8 : 0;
+    return [px, foot + y0 + y, z0 + lip + (r() - 0.5) * 0.2];
+  }, 0.125, 0.62);
+}
+
+/** One wall of the chasm, all the way down. It starts where the page's content ends, and comes towards us to the edge of the screen. */
+export function cliff(side: 1 | -1, top: number, bottom: number, edge: (z: number) => number, inner: number, detail: number) {
+  const COLS = Math.round(13 * detail), rows = Math.min(300, Math.ceil((top - bottom) / (0.62 / detail))), r = seeded(side > 0 ? 71 : 139);
+  return sheet(COLS, rows, (c, row) => {
+    const u = c / COLS, y = lerp(top, bottom, row / rows) + (r() - 0.5) * 0.3, s = side * 9;
+    const ledge = rough(y * 0.42 + s, u * 2.2), z = lerp(-15, 2.2, u ** 0.9) + (rough(y * 0.6, u * 4 + s) - 0.5) * 3.2 * (1 - u * 0.5);
+    const x = edge(z) * lerp(inner, 1.06, u ** 1.15) + (ledge - 0.52) * (1.5 + (1 - u) * 1.8);
+    return [side * x, y, z];
+  }, 0.13, 0.4 * side);
+}
+
+/** The far wall, deep in the haze. */
+export function backdrop(top: number, bottom: number, half: number) {
+  const r = seeded(17), rows = Math.min(120, Math.ceil((top - bottom) / 2)), COLS = 22;
+  return sheet(COLS, rows, (c, row) => {
+    const x = (c / COLS - 0.5) * 2 * half + (r() - 0.5), y = lerp(top, bottom, row / rows) + (r() - 0.5);
+    return [x, y, -17.5 + rough(x * 0.22, y * 0.2) * 5 - (1 - Math.abs(x) / half) * 3];
+  }, 0.06);
+}

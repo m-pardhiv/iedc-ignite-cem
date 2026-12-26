@@ -1,13 +1,13 @@
-import { pastEventsData, type EventData } from "./eventsData";
-import { fest, festDates, festPhotos } from "./festData";
+import { photoUrl, type SiteEvent, type SitePhoto } from "./eventsData";
 
-export const eventsNewestFirst: EventData[] = [...pastEventsData].sort(
-  (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-);
+const day = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
 
-/** Splits "July 16, 2026" into parts for the big date lettering. */
-export const dateParts = (date: string) => {
-  const d = new Date(date);
+/** Splits a date into parts for the big date lettering. */
+export const dateParts = (iso: string) => {
+  const d = day(iso);
   return {
     day: String(d.getDate()),
     month: d.toLocaleDateString("en-GB", { month: "short" }),
@@ -15,9 +15,11 @@ export const dateParts = (date: string) => {
   };
 };
 
-/** Flagged as upcoming AND the date has not gone by yet. */
-export const isStillUpcoming = (e: EventData) =>
-  !!e.isUpcoming && new Date(e.date).getTime() + 86_400_000 > Date.now();
+/** "4 September 2026" */
+export const longDate = (iso: string) => day(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+/** Until its day is over. */
+export const isStillUpcoming = (e: { date: string }) => day(e.date).getTime() + 86_400_000 > Date.now();
 
 export interface Photo {
   id: string;
@@ -26,39 +28,11 @@ export interface Photo {
   group: string;
 }
 
-// A designed collage. Closes the set rather than opening it.
-const isCollage = (src: string) => decodeURIComponent(src).includes("3.18.02 PM");
-// Near-identical to the photo before it, so it goes further back in the set.
-const isRepeat = (src: string) => decodeURIComponent(src).includes("3.18.54 PM (2)");
-const rank = (src: string) => (isCollage(src) ? 2 : isRepeat(src) ? 1 : 0);
-// A phone screenshot that sits among the FoundHer photos.
-const isScreenshot = (src: string) => decodeURIComponent(src).includes("3.18.58 PM (3)");
+/** Ready to show. A photo without a caption goes by the name of its set. */
+export const readyPhotos = (photos: SitePhoto[], group?: string): Photo[] =>
+  photos.flatMap((p, i) => {
+    const src = photoUrl(p.src), caption = p.caption || group || "IEDC CEM";
+    return src ? [{ id: `${i}-${p.src}`, src, caption, group: group ?? caption }] : [];
+  });
 
-export const eventPhotos = (e: EventData): Photo[] =>
-  e.galleryImages
-    .filter((g) => !isScreenshot(g.img))
-    .sort((a, b) => rank(a.img) - rank(b.img))
-    .map((g) => ({ id: g.id, src: g.img, caption: g.title ?? e.title, group: e.title }));
-
-export const festGallery: Photo[] = festPhotos.map((src, i) => ({
-  id: `fest-${i + 1}`,
-  src,
-  caption: fest.name,
-  group: fest.name,
-}));
-
-/** The events that have photos, newest first. The fest leads once it has some. */
-export const albums: { title: string; to: string; when: string; photos: Photo[] }[] = [
-  { title: fest.name, to: "/fest", when: festDates, photos: festGallery },
-  ...eventsNewestFirst.map((e) => ({ title: e.title, to: `/events/${e.slug}#gallery`, when: e.date, photos: eventPhotos(e) })),
-].filter((a) => a.photos.length > 0);
-
-/** Picked by eye: one strong moment each, no near-duplicates. Files are named by the time they were sent. */
-const PICKS = ["3.18.57 PM", "3.16.51 PM", "IMG_7374", "3.18.55 PM", "3.08.31 PM", "3.18.54 PM (1)", "3.16.52 PM", "eve3"];
-const everyPhoto = albums.flatMap((a) => a.photos);
-// The built site adds "-hash" after the name, so either that or the extension may follow.
-const isNamed = (src: string, name: string) => [".", "-"].some((end) => decodeURIComponent(src).includes(name + end));
-export const highlights: Photo[] = [
-  ...festGallery.slice(0, 4),
-  ...PICKS.flatMap((name) => everyPhoto.find((p) => isNamed(p.src, name)) ?? []),
-];
+export const eventPhotos = (e: SiteEvent): Photo[] => readyPhotos(e.photos, e.title);

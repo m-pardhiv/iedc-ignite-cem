@@ -28,7 +28,7 @@ function toneBehind(header: HTMLElement): Tone {
   return pale.length > 1 ? "light" : "dark";
 }
 
-function linkFor(pathname: string): string | null {
+function linkFor(pathname: string, hash: string): string | null {
   if (pathname === "/") {
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4 && window.scrollY > 0) return "Contact";
     let current = "Home";
@@ -36,28 +36,29 @@ function linkFor(pathname: string): string | null {
       const el = document.getElementById(id);
       if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.35) current = label;
     }
+    // Side by side on a wide screen, the programs share the About section. Then it is whichever was asked for.
+    if (current === "Programs" && hash !== "#programs" && window.innerWidth >= 1024) return "About";
     return current;
   }
   if (pathname.startsWith("/events")) return "Events";
   if (pathname.startsWith("/gallery")) return "Gallery";
-  if (pathname.startsWith("/fest")) return "Fest";
   return null;
 }
 
 /** What the header is over: the tone of the page behind it, and which link you are at. */
 export function useHeaderSense(header: RefObject<HTMLElement>) {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const [tone, setTone] = useState<Tone>("dark");
-  const [current, setCurrent] = useState<string | null>(() => linkFor(pathname));
+  const [current, setCurrent] = useState<string | null>(() => linkFor(pathname, hash));
 
   const read = () => {
     if (!header.current) return;
     setTone(toneBehind(header.current));
-    setCurrent(linkFor(pathname));
+    setCurrent(linkFor(pathname, hash));
   };
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useLayoutEffect(read, [pathname]);
+  useLayoutEffect(read, [pathname, hash]);
 
   useEffect(() => {
     let timer = 0;
@@ -74,7 +75,7 @@ export function useHeaderSense(header: RefObject<HTMLElement>) {
       resize.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  }, [pathname, hash]);
 
   return { tone, current };
 }

@@ -6,7 +6,7 @@ const stalls = [
   { name: "Food", icon: UtensilsCrossed, stripe: "#FF7A2F" },
   { name: "Games", icon: Gamepad2, stripe: "#FFB347" },
   { name: "Handmade", icon: HandHeart, stripe: "#F7F9F8" },
-  { name: "Services", icon: Sparkles, stripe: "#5F98A6" },
+  { name: "Services", icon: Sparkles, stripe: "#8c9995" },
 ];
 const COUPONS = 6;
 
@@ -31,9 +31,9 @@ const ValleyToy = () => {
               className="group flex w-full flex-col items-stretch rounded-[10px] text-center"
             >
               <svg viewBox="0 0 120 34" className="relative z-[1] w-full origin-top transition-transform duration-300 group-hover:scale-y-110" aria-hidden="true">
-                {Array.from({ length: 6 }, (_, k) => <path key={k} d={`M${k * 20} 0h20v22a10 10 0 0 1-20 0z`} fill={k % 2 ? "#0B2E39" : s.stripe} />)}
+                {Array.from({ length: 6 }, (_, k) => <path key={k} d={`M${k * 20} 0h20v22a10 10 0 0 1-20 0z`} fill={k % 2 ? "#1b2425" : s.stripe} />)}
               </svg>
-              <span className="-mt-2 flex h-[122px] flex-col items-center justify-between rounded-b-[10px] bg-ink/70 pb-3 pt-6">
+              <span className="-mt-2 flex h-[122px] flex-col items-center justify-between rounded-b-[10px] bg-black/45 pb-3 pt-6">
                 <s.icon size={26} strokeWidth={1.7} className="transition-transform duration-300 group-hover:-translate-y-1" aria-hidden="true" />
                 <span className="flex h-[22px] items-center justify-center -space-x-6">{spent.map((at, id) => at === i && <Coupon key={id} id={id} />)}</span>
                 <span className="text-sm font-semibold">{s.name}</span>

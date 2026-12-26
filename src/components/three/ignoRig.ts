@@ -62,14 +62,19 @@ export class IgnoRig {
   /** Anything the choreography wants to steer. */
   readonly pose = { run: 0, y: 0, turn: 0, flip: 0, roll: 0, squash: 1, flat: 0, armsUp: 0, wave: 0, shock: 0, fly: 0, hero: 0, lift: 0, heat: 0,
     /** Seated, hands out in front. `type` moves the hands. Reactions leave both alone. */
-    sit: 0, type: 0 };
+    sit: 0, type: 0,
+    /** Hauling something along behind him, while he runs. */
+    tow: 0,
+    /** Points his left hand (on the viewer's right) out to the side. `aim` is the angle from hanging straight down. */
+    point: 0, aim: 1.5 };
   readonly look = new THREE.Vector2();
 
   /** Grounds him. Fades as he leaves the floor. */
   readonly shadow = groundShadow();
-  private body = new THREE.Group();
-  private head = new THREE.Bone();
-  private bones = Array.from({ length: BONE_COUNT }, () => new THREE.Bone());
+  /** Anything fixed to these moves with him. The fest page dresses him. */
+  readonly body = new THREE.Group();
+  readonly head = new THREE.Bone();
+  readonly bones = Array.from({ length: BONE_COUNT }, () => new THREE.Bone());
   private eyes: { group: THREE.Group; pupil: THREE.Group }[] = [];
   private sparks: THREE.Object3D[] = [];
   private brows: THREE.Object3D[] = [];
@@ -172,6 +177,13 @@ export class IgnoRig {
     this.busy?.kill();
   }
 
+  /** Where a hand is, in `object`'s own space. Good after `update`. */
+  hand(i: 0 | 1, out: THREE.Vector3) {
+    const { x, y, z } = this.limbTo[2 + i];
+    this.body.updateMatrix();
+    return out.set(x, y, z).applyMatrix4(this.body.matrix);
+  }
+
   /** Plays a reaction. A new one interrupts whatever was running. */
   play(move: IgnoMove) {
     const p = this.pose;
@@ -215,7 +227,7 @@ export class IgnoRig {
     this.eased.lerp(this.look, 1 - Math.exp(-dt * 7));
 
     this.body.position.y = p.y + Math.abs(s) * 0.26 * p.run - p.hero * 0.12;
-    this.body.rotation.set(0.2 * p.run + lean, p.turn, p.roll + s * 0.05 * p.run);
+    this.body.rotation.set(0.2 * p.run + 0.24 * p.tow + lean, p.turn, p.roll + s * 0.05 * p.run);
     this.body.position.y -= p.sit * 0.42; // hips down to the seat
     if (p.flip) {
       // Turn over around the middle of the body rather than the feet.
@@ -255,6 +267,8 @@ export class IgnoRig {
       to(p.flat, 1.45, -0.2, 0.1, 0.2);
       to(p.fly, punch ? 0.12 : 0.72, punch ? -2.25 : 0.3, punch ? 0 : 0.1);
       to(p.hero, punch ? 0.08 : 1.15, punch ? -1.0 : 0.95, punch ? 0.35 : 0.1);
+      to(p.tow, 0.42, 1.05, 0.3);
+      if (i) to(p.point, p.aim, 0, 0.04);
       to(waving, 1.5, -0.45, 0.1, 0.75 + Math.sin(t * 10) * 0.42);
       bones[ARM[i]].rotation.set(swing, 0, out * (raise - ARM_ANGLE));
       // The elbow hinges across the arm as it was sculpted, not along world axes.

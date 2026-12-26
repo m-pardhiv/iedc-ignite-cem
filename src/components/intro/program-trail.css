@@ -1,0 +1,28 @@
+/* The core programs: rings strung along a crack of lava that winds down the page. */
+.trail { --row: 60px; --ring: 44px; --step: 26px; --gap: 14px; position: relative; }
+@media (min-width: 1024px) { .trail { --row: 72px; --ring: 52px; --step: 28px; --gap: 18px; } }
+@media (min-width: 1536px) { .trail { --row: 80px; --step: 54px; } }
+
+.trail > li { --in: 0px; position: relative; padding-left: var(--in); }
+.trail > li:nth-child(even) { --in: var(--step); }
+
+/* Two pieces between one ring and the next: straight down for as long as the open words are, then across. */
+.trail-crack { position: absolute; overflow: visible; pointer-events: none; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.trail-crack path { vector-effect: non-scaling-stroke; }
+.trail-crack path:first-child { stroke: #0a2630; stroke-width: 7; }
+.trail-crack path:last-child { stroke: #f07024; stroke-width: 2.5; filter: drop-shadow(0 0 5px rgb(255 122 47 / 0.75)); }
+.trail-down { left: calc(var(--in) + var(--ring) / 2 - 5px); top: calc(var(--row) / 2); width: 10px; height: calc(100% - var(--row) / 2); }
+.trail-over { left: calc(var(--ring) / 2); top: 0; width: var(--step); height: calc(var(--row) / 2); }
+.trail > li:nth-child(odd) .trail-over { transform: scaleX(-1); }
+
+.trail-row { position: relative; display: flex; width: 100%; height: var(--row); align-items: center; gap: var(--gap); border-radius: 999px; text-align: left; }
+.trail-ring {
+  position: relative; display: grid; flex: none; place-items: center; width: var(--ring); height: var(--ring); border-radius: 50%;
+  color: #ffb347; background: radial-gradient(circle at 50% 30%, #17505f, #0b2f3a 72%);
+  box-shadow: 0 0 0 2px #2b7686, 0 0 0 6px #08222b;
+  transition: color 0.4s, box-shadow 0.4s, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.trail-row:hover .trail-ring { transform: scale(1.07); }
+.is-lit .trail-ring { color: #ff7a2f; box-shadow: 0 0 0 2px #ffb347, 0 0 0 6px #08222b, 0 0 26px 6px rgb(255 122 47 / 0.38); }
+.trail-more { padding: 2px 0 16px calc(var(--ring) + var(--gap)); }
+@media (prefers-reduced-motion: reduce) { .trail-ring { transition: none; } .trail-row:hover .trail-ring { transform: none; } }

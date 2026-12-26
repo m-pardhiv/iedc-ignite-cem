@@ -1,5 +1,5 @@
 import { useState } from "react";
-import ignoIdle from "@/assets/igno/idle.webp";
+import igno from "@/assets/doom/igno-stand.webp";
 import { ladderGames, ladderPoints } from "@/lib/festData";
 
 const nth = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
@@ -11,12 +11,12 @@ const LadderToy = () => {
   return (
     <div className="grid grid-cols-[84px_1fr] gap-5 sm:grid-cols-[120px_1fr] sm:gap-8">
       <div className="relative min-h-[300px]" aria-hidden="true">
-        <span className="absolute inset-y-0 left-[22%] w-[7px] rounded-full bg-[#D9C08C]" />
-        <span className="absolute inset-y-0 right-[22%] w-[7px] rounded-full bg-[#D9C08C]" />
+        <span className="absolute inset-y-0 left-[22%] w-[7px] rounded-full bg-[#8c9995]" />
+        <span className="absolute inset-y-0 right-[22%] w-[7px] rounded-full bg-[#8c9995]" />
         {Array.from({ length: 10 }, (_, i) => (
-          <span key={i} className={`absolute inset-x-[22%] h-[7px] rounded-full transition-colors duration-500 ${total >= (i + 1) * 10 ? "bg-flame" : "bg-[#D9C08C]/60"}`} style={{ bottom: `${3 + i * 10}%` }} />
+          <span key={i} className={`absolute inset-x-[22%] h-[7px] rounded-full transition-colors duration-500 ${total >= (i + 1) * 10 ? "bg-flame" : "bg-[#8c9995]/60"}`} style={{ bottom: `${3 + i * 10}%` }} />
         ))}
-        <img src={ignoIdle} alt="" className="absolute left-1/2 h-[104px] w-auto max-w-none -translate-x-1/2 transition-[bottom] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ bottom: `calc(${total * 0.72}% - 8px)` }} />
+        <img src={igno} alt="" className="absolute left-1/2 h-[112px] w-auto max-w-none -translate-x-1/2 transition-[bottom] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ bottom: `calc(${total * 0.72}% - 8px)` }} />
       </div>
       <div>
         <p className="text-[0.9375rem] text-white/80">Where would your team finish?</p>

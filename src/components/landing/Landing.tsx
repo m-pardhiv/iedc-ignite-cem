@@ -5,11 +5,13 @@ import { ArrowRight, FlipVertical2, Hand, Lightbulb, RotateCcw, RotateCw, Rocket
 import ignoWave from "@/assets/igno/wave.webp";
 import { getFestStatus } from "@/lib/festData";
 import { canRender3D } from "@/lib/webgl";
-import { useOnScreen } from "@/lib/useOnScreen";
+import { sceneMargin, useOnScreen } from "@/lib/useOnScreen";
+import { useWide } from "@/lib/useWide";
 import type { StageHandle } from "@/components/three/LandingScene";
 import type { IgnoMove } from "@/components/three/ignoRig";
 import { grip } from "@/components/three/world/grip";
 import StrikeStrip from "@/components/fest/StrikeStrip";
+import StoneText from "@/components/lava/StoneText";
 import FestGuest from "./FestGuest";
 import { ideas } from "./ideas";
 import "./landing.css";
@@ -26,6 +28,7 @@ const MOVES: { move: IgnoMove; label: string; icon: typeof Hand }[] = [
 ];
 
 const EASE = [0.16, 1, 0.3, 1] as const;
+const rise = { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.9, delay: 0.35, ease: EASE } };
 
 /**
  * The top of the site, and IEDC's own. Igno sprints in, takes off over the
@@ -38,7 +41,8 @@ const Landing = () => {
   const bulbLabel = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
-  const onScreen = useOnScreen(ref);
+  const wide = useWide();
+  const onScreen = useOnScreen(ref, sceneMargin("0px"));
   const [has3D] = useState(canRender3D);
   const [intro] = useState(() => !reduced && !sessionStorage.getItem(SEEN));
   const [settled, setSettled] = useState(false);
@@ -123,15 +127,16 @@ const Landing = () => {
         <div ref={copy} className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto flex max-w-[1760px] flex-col gap-5 px-6 pb-5 lg:flex-row lg:items-end lg:justify-between lg:gap-8 lg:px-[4.2vw] lg:pb-9">
           {/* On a phone the idea opens here, clear of Igno's face. */}
           <div className="absolute inset-x-6 bottom-full mb-1 sm:right-auto sm:w-[340px] lg:hidden">{card}</div>
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.35, ease: EASE }}>
-            <h1 className="display text-[clamp(1.75rem,7.6vw,2.4rem)] leading-[1.06] lg:text-[clamp(2.1rem,2.9vw,3.1rem)]">
-              <span className="sr-only">IEDC CEM. </span>Ideas deserve<br />to become <span className="text-flame">reality.</span>
+          <motion.div {...rise}>
+            <h1 className="text-[clamp(1.75rem,7.6vw,2.4rem)] leading-[1.06] lg:text-[clamp(2.1rem,2.9vw,3.1rem)]">
+              <span className="sr-only">IEDC CEM. </span><StoneText>{"Ideas deserve\nto become *reality.*"}</StoneText>
             </h1>
-            <p className="mt-2.5 max-w-[34ch] text-[0.9375rem] leading-relaxed text-white/85 lg:text-base">A space for innovators, creators and future entrepreneurs.</p>
-            <div className="pointer-events-auto mt-4 flex gap-2.5 lg:mt-5">
-              <Link to="/#intro" className="btn btn-flame">Explore IEDC <ArrowRight size={16} /></Link>
-              <Link to="/#events" className="btn btn-line">See our events</Link>
-            </div>
+            <p className="mt-4 max-w-[34ch] text-[0.9375rem] leading-relaxed text-[#F3E8DC]/90 lg:text-base">A space for innovators, creators and future entrepreneurs.</p>
+          </motion.div>
+          {/* On a wide screen these stand right under "Enter the fest", edge to edge with it. */}
+          <motion.div {...rise} className="pointer-events-auto -mt-1 flex gap-4 lg:mr-8 lg:mt-0 lg:w-[252px] lg:flex-col lg:gap-5">
+            <Link to="/#intro" className="btn stone stone-molten stone-wide lg:min-h-[52px]">Explore IEDC <ArrowRight size={16} /></Link>
+            <Link to="/#events" className="btn stone stone-dark lg:min-h-[52px]">See our events</Link>
           </motion.div>
 
           {has3D && (
@@ -152,8 +157,10 @@ const Landing = () => {
             </motion.div>
           )}
 
-          <FestGuest />
+          {!wide && <FestGuest />}
         </div>
+        {/* On a wide screen the fest hangs in the sky among the rocks. Once it is over, that corner is just sky again. */}
+        {wide && <div className="fest-sky pointer-events-none absolute inset-x-0 top-[84px] mx-auto flex max-w-[1760px] justify-end px-[4.2vw]"><FestGuest /></div>}
       </div>
 
       {!festOver && <StrikeStrip onDraw={(v) => stage.current?.kindle(v)} />}

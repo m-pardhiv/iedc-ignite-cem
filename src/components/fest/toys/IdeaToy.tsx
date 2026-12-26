@@ -8,9 +8,9 @@ const scrap: { name: string; x: number; y: number; turn: number; w: number; h: n
   { name: "Cardboard roof", x: 38, y: 6, turn: 0, w: 124, h: 54, art: <><path d="M62 0 124 54H0Z" fill="#FF7A2F" /><path d="M62 0 82 54H42Z" fill="#E5672A" /></> },
   { name: "Wooden stick", x: 74, y: 8, turn: 14, w: 13, h: 104, art: <rect width="13" height="104" rx="4" fill="#D9C08C" /> },
   { name: "Wooden stick", x: 84, y: 8, turn: -6, w: 13, h: 104, art: <rect width="13" height="104" rx="4" fill="#D9C08C" /> },
-  { name: "Bottle cap", x: 8, y: 48, turn: 0, w: 46, h: 46, art: <><circle cx="23" cy="23" r="23" fill="#F7F9F8" /><circle cx="23" cy="23" r="15" fill="#5F98A6" /></> },
-  { name: "Bottle cap", x: 23, y: 55, turn: 0, w: 46, h: 46, art: <><circle cx="23" cy="23" r="23" fill="#F7F9F8" /><circle cx="23" cy="23" r="15" fill="#5F98A6" /></> },
-  { name: "Tin can", x: 47, y: 42, turn: 0, w: 48, h: 64, art: <><rect width="48" height="64" rx="6" fill="#9FB9BF" /><rect y="17" width="48" height="29" fill="#E5342B" /></> },
+  { name: "Bottle cap", x: 8, y: 48, turn: 0, w: 46, h: 46, art: <><circle cx="23" cy="23" r="23" fill="#F7F9F8" /><circle cx="23" cy="23" r="15" fill="#d5642a" /></> },
+  { name: "Bottle cap", x: 23, y: 55, turn: 0, w: 46, h: 46, art: <><circle cx="23" cy="23" r="23" fill="#F7F9F8" /><circle cx="23" cy="23" r="15" fill="#d5642a" /></> },
+  { name: "Tin can", x: 47, y: 42, turn: 0, w: 48, h: 64, art: <><rect width="48" height="64" rx="6" fill="#9aa5a1" /><rect y="17" width="48" height="29" fill="#E5342B" /></> },
   { name: "Leafy twig", x: 64, y: 58, turn: 0, w: 50, h: 58, art: <><path d="M25 58V22" stroke="#7A5A2E" strokeWidth="5" /><path d="M25 34C4 34 2 16 4 8c16 0 22 12 21 26ZM25 26C25 8 36 0 48 2c1 16-9 25-23 24Z" fill="#5BAF7A" /></> },
 ];
 
@@ -58,8 +58,8 @@ const IdeaToy = () => {
   const [round, setRound] = useState(0);
   return (
     <>
-      <div ref={board} className="relative h-[290px] overflow-hidden rounded-[10px] bg-ink/60">
-        <div className="absolute inset-x-0 bottom-0 h-9 bg-[#2C7A58]/70" aria-hidden="true" />
+      <div ref={board} className="relative h-[290px] overflow-hidden rounded-[10px] bg-black/40">
+        <div className="absolute inset-x-0 bottom-0 h-9 bg-[#3a2a20]" aria-hidden="true" />
         {scrap.map((p, i) => <Piece key={`${round}-${i}`} index={i} piece={p} board={board} onTouch={(el) => { el.style.zIndex = String(++top.current); }} />)}
       </div>
       <div className="mt-4 flex items-center justify-between gap-4">

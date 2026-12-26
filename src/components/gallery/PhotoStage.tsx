@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject } from "react";
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Photo } from "@/lib/eventStyle";
 import Lightbox from "./Lightbox";
 
 const spring = { type: "spring", stiffness: 170, damping: 26, mass: 0.9 } as const;
-const round = "grid h-12 w-12 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-flame hover:text-ink";
+const round = "grid h-10 w-10 place-items-center md:h-12 md:w-12 rounded-full bg-white/10 text-white transition-colors hover:bg-flame hover:text-ink";
 
 /** Shortest signed distance round a ring of n. */
 const wrap = (d: number, n: number) => ((((d + n / 2) % n) + n) % n) - n / 2;
@@ -39,7 +39,17 @@ const Card = ({ photo, i, n, pos, onPress }: { photo: Photo; i: number; n: numbe
  * One photo in the light with its neighbours turned away in the wings.
  * Drag, swipe, use the arrows, or press a photo.
  */
-const PhotoStage = ({ photos, className = "h-[350px] sm:h-[460px]" }: { photos: Photo[]; className?: string }) => {
+const PhotoStage = ({ className = "h-[280px] sm:h-[460px]", ...rest }: Partial<Pick<Props, "className">> & Omit<Props, "className">) =>
+  rest.photos.length ? <Stage className={className} {...rest} /> : null;
+
+interface Props {
+  photos: Photo[];
+  className: string;
+  /** Set here: goes to a photo picked at random. */
+  shuffle?: MutableRefObject<(() => void) | null>;
+}
+
+const Stage = ({ photos, className, shuffle }: Props) => {
   // A ring needs at least six cards for the far side to stay out of sight.
   const ring = photos.length < 6 ? Array.from({ length: Math.ceil(6 / photos.length) }, () => photos).flat() : photos;
   const n = ring.length;
@@ -57,6 +67,12 @@ const PhotoStage = ({ photos, className = "h-[350px] sm:h-[460px]" }: { photos: 
     if (reduced) pos.set(to);
     else animate(pos, to, spring);
   };
+  useEffect(() => {
+    if (!shuffle) return;
+    // Never the one already on show, nor right beside it.
+    shuffle.current = () => go(goal.current + (Math.random() < 0.5 ? -1 : 1) * (2 + Math.floor(Math.random() * Math.max(1, Math.floor(n / 2) - 2))));
+    return () => { shuffle.current = null; };
+  });
   // The first photos glide in when the stage scrolls into view.
   useEffect(() => {
     if (!box.current || reduced) return;
@@ -97,7 +113,7 @@ const PhotoStage = ({ photos, className = "h-[350px] sm:h-[460px]" }: { photos: 
       <div className="mx-auto -mt-3 h-7 w-[min(70%,460px)] rounded-[50%] bg-[radial-gradient(closest-side,rgb(255_179_71/0.42),transparent)]" aria-hidden="true" />
       <div className="mt-5 flex items-center justify-center gap-5">
         <button className={round} onClick={() => go(goal.current - 1)} aria-label="Previous photo"><ArrowLeft size={19} /></button>
-        <p className="display w-[min(52vw,300px)] text-center text-base leading-snug" aria-live="polite">{ring[current].group}</p>
+        <p className="display w-[min(52vw,300px)] text-center text-base leading-snug" aria-live="polite">{ring[current % n].group}</p>
         <button className={round} onClick={() => go(goal.current + 1)} aria-label="Next photo"><ArrowRight size={19} /></button>
       </div>
       <Lightbox photos={photos} index={open} onChange={setOpen} />

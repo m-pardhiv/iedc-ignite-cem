@@ -132,6 +132,63 @@ export const Rubble = ({ open, burst, color }: { open: { v: number }; burst: { v
   );
 };
 
+/* ── Letters breaking out ──────────────────────────────────── */
+
+/**
+ * The table breaking where a letter comes up through it. `out.v` runs 0 to 1 as pieces and sparks fly,
+ * `rise.v` is how far the letter is up, and the slabs round its foot stay. Sizes are in letter heights.
+ */
+export const Breakout = ({ x, width, seed, out, rise, color }: { x: number; width: number; seed: number; out: { v: number }; rise: { v: number }; color: string }) => {
+  const rock = useRef<THREE.InstancedMesh>(null), spark = useRef<THREE.InstancedMesh>(null);
+  const SLABS = 7, CHIPS = 12, SPARKS = 9;
+  const [geo, dot] = useMemo(() => {
+    const g = new THREE.CylinderGeometry(0.5, 0.4, 0.5, 5, 1).toNonIndexed();
+    g.computeVertexNormals();
+    return [g, new THREE.IcosahedronGeometry(0.5, 0)];
+  }, []);
+  const bits = useMemo(() => {
+    const r = seeded(seed);
+    r();
+    return Array.from({ length: SLABS + CHIPS + SPARKS }, () => ({ a: r(), b: r(), c: r(), d: r() }));
+  }, [seed]);
+  const o = useMemo(() => new THREE.Object3D(), []);
+  const was = useRef(-1);
+  useFrame(() => {
+    const v = out.v, up = Math.min(1, rise.v * 1.6);
+    if (was.current === v + up * 10) return;
+    was.current = v + up * 10;
+    bits.forEach((s, i) => {
+      const slab = i < SLABS, hot = i >= SLABS + CHIPS;
+      if (slab) {
+        // Most lean outwards along the front, low enough to leave the letter clear. The rest are behind.
+        const front = i < 5, along = ((front ? i / 4 : i - 5) - 0.5) * width * 1.05 + (s.a - 0.5) * 0.08, size = (0.12 + s.b * 0.13) * up;
+        o.position.set(x + along, 0.01, front ? 0.3 + s.c * 0.1 : -0.32);
+        o.rotation.set((front ? 0.5 : -0.5) + (s.c - 0.5) * 0.5, s.d * 6, (s.a - 0.5) * 0.7);
+        o.scale.set(size * 1.25, size * 0.7, size);
+      } else {
+        const alive = v > 0 && v < 1 ? Math.min(1, (1 - v) * 3) : 0, high = hot ? 5.6 : 4.4;
+        o.position.set(x + (s.a - 0.5) * width * (1 + v * 1.8), Math.max(0.04, v * (high * (0.55 + s.b * 0.75)) - v * v * high * 1.25), 0.24 + v * (s.c - 0.2) * 1.7);
+        o.rotation.set(v * 9 * s.d, s.b * 6, v * 8 * s.c);
+        o.scale.setScalar((hot ? 0.025 + s.d * 0.035 : 0.06 + s.d * 0.13) * alive);
+      }
+      o.updateMatrix();
+      if (hot) spark.current!.setMatrixAt(i - SLABS - CHIPS, o.matrix);
+      else rock.current!.setMatrixAt(i, o.matrix);
+    });
+    rock.current!.instanceMatrix.needsUpdate = spark.current!.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <instancedMesh ref={rock} args={[geo, undefined, SLABS + CHIPS]} frustumCulled={false} castShadow receiveShadow raycast={() => null}>
+        <meshStandardMaterial color={color} roughness={0.75} envMapIntensity={0.7} />
+      </instancedMesh>
+      <instancedMesh ref={spark} args={[dot, undefined, SPARKS]} frustumCulled={false} raycast={() => null}>
+        <meshBasicMaterial color="#FF8A2B" toneMapped={false} />
+      </instancedMesh>
+    </>
+  );
+};
+
 /* ── Fire trail ────────────────────────────────────────────── */
 
 /** Leaves solid flames behind Igno while `fire.v` is above zero. */

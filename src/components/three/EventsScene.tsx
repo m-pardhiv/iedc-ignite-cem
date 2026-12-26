@@ -4,13 +4,15 @@ import * as THREE from "three";
 import { gsap } from "gsap";
 import { StageCanvas, Embers, Glow, usePointer } from "./stage";
 import { useIgno } from "./useIgno";
-import { Debris, LooseRock, useEdge } from "./world/World";
+import { LooseRock } from "./world/World";
 import { boulder, createLava, lavaRock } from "./world/rock";
-import { City, Halo, isle, Laptop, Planet, Ribbon } from "./world/isle";
+import { Halo, isle, Laptop } from "./world/isle";
 
 interface Props {
   image: string;
-  /** Everything beside each other over the scene, or the scene on its own above the words. */
+  /** Shown over the picture for as long as it is set. */
+  preview: HTMLCanvasElement | null;
+  /** Everything beside each other over the scene, or the screen above its words with Igno next to them. */
   wide: boolean;
   /** Laid over the screen's glass, corner to corner. */
   face: RefObject<HTMLElement>;
@@ -63,9 +65,36 @@ const Pane = ({ w, h, opacity }: { w: number; h: number; opacity: number }) => {
   );
 };
 
-/** The big screen. Its picture shifts a little behind the glass as the view moves. */
-const Screen = ({ image, drift }: { image: string; drift: THREE.Vector2 }) => {
+/** The big screen. Previews fade in over its own picture, and over each other. */
+const Screen = ({ image, preview, calm }: { image: string; preview: HTMLCanvasElement | null; calm: boolean }) => {
   const map = useLoader(THREE.TextureLoader, image);
+  // Two sheets that take turns. They borrow the main picture until there is a preview, so their material is ready in time.
+  const sheets = useRef<(THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null)[]>([]), front = useRef(0);
+  const shots = useMemo(() => new Map<HTMLCanvasElement, THREE.CanvasTexture>(), []);
+  useEffect(() => () => shots.forEach((t) => t.dispose()), [shots]);
+  useEffect(() => {
+    if (!preview) return;
+    let shot = shots.get(preview);
+    if (!shot) {
+      shots.set(preview, (shot = new THREE.CanvasTexture(preview)));
+      shot.colorSpace = THREE.SRGBColorSpace;
+      shot.anisotropy = 8;
+    }
+    if (sheets.current[front.current]!.material.map === shot) return;
+    front.current = 1 - front.current;
+    const top = sheets.current[front.current]!, under = sheets.current[1 - front.current]!;
+    top.material.map = shot;
+    top.material.opacity = 0;
+    top.renderOrder = 3;
+    under.renderOrder = 2;
+  }, [preview, shots]);
+  useFrame((_, delta) => {
+    const step = calm ? 1 : Math.min(delta, 0.05) / 0.32, top = sheets.current[front.current]!, under = sheets.current[1 - front.current]!;
+    top.material.opacity = THREE.MathUtils.clamp(top.material.opacity + (preview ? step : -step), 0, 1);
+    // The one below only goes once it is covered.
+    if (!preview) under.material.opacity = Math.max(0, under.material.opacity - step);
+    else if (top.material.opacity === 1) under.material.opacity = 0;
+  });
   const face = useMemo(() => {
     const g = new THREE.ShapeGeometry(rounded(W, H, R), 14), pos = g.attributes.position, uv = g.attributes.uv;
     for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / W + 0.5, pos.getY(i) / H + 0.5);
@@ -75,38 +104,39 @@ const Screen = ({ image, drift }: { image: string; drift: THREE.Vector2 }) => {
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
     map.repeat.setScalar(0.95);
+    map.offset.setScalar(0.025);
   }, [map]);
-  useFrame(() => map.offset.set(0.025 + drift.x * 0.022, 0.025 + drift.y * 0.02));
   return (
     <>
       <Pane w={W + 0.44} h={H + 0.44} opacity={0.3} />
       <mesh geometry={face} position={[0, 0, 0.03]}><meshBasicMaterial map={map} toneMapped={false} fog={false} /></mesh>
-      <group position={[0.95, 0.42, -1.5]}><Pane w={W - 0.6} h={H + 0.1} opacity={0.14} /></group>
-      <group position={[-1.1, -0.5, -1.1]}><Pane w={W - 0.4} h={H - 1.1} opacity={0.12} /></group>
-      <Halo position={[-W / 2, -H / 2, 0.2]} scale={[2.6, 2.2, 1]} opacity={0.5} />
-      <Halo position={[W / 2, -H / 2, 0.2]} scale={[3.2, 2.8, 1]} opacity={0.62} />
+      {[0, 1].map((i) => (
+        <mesh key={i} ref={(m) => { sheets.current[i] = m as typeof sheets.current[number]; }} geometry={face} position={[0, 0, 0.04]} raycast={() => null}>
+          <meshBasicMaterial map={map} transparent opacity={0} depthWrite={false} toneMapped={false} fog={false} />
+        </mesh>
+      ))}
     </>
   );
 };
 
 const RING = "#FF9445";
-/** Stacked discs with a burning ring round the foot. */
+/** Stacked discs with a thin ring of light round the foot. */
 const Stand = ({ power }: { power: { v: number } }) => {
   const ring = useRef<THREE.MeshBasicMaterial>(null), haze = useRef<THREE.MeshBasicMaterial>(null), light = useRef<THREE.PointLight>(null);
   const spill = useMemo(() => {
     const g = new THREE.RingGeometry(5.2, 8.2, 128, 6), pos = g.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color("#FF7A2F");
     for (let i = 0; i < pos.count; i++) {
       const d = Math.hypot(pos.getX(i), pos.getY(i)), k = d < 6.2 ? (d - 5.2) : Math.max(0, 1 - (d - 6.2) / 2);
-      col.set([c.r * k * k * 0.62, c.g * k * k * 0.62, c.b * k * k * 0.62], i * 3);
+      col.set([c.r * k * k * 0.2, c.g * k * k * 0.2, c.b * k * k * 0.2], i * 3);
     }
     return g.setAttribute("color", new THREE.BufferAttribute(col, 3));
   }, []);
   const color = useMemo(() => ({ off: new THREE.Color("#2B7485"), on: new THREE.Color(RING) }), []);
-  useFrame(({ clock }) => {
-    const v = power.v * (0.93 + Math.sin(clock.elapsedTime * 1.8) * 0.07);
+  useFrame(() => {
+    const v = power.v;
     ring.current!.color.lerpColors(color.off, color.on, Math.min(1, v));
     haze.current!.opacity = v;
-    light.current!.intensity = v * 34;
+    light.current!.intensity = v * 13;
   });
   const disc = (radius: number, y: number, tint: string) => (
     <mesh position={[0, y, 0]} receiveShadow castShadow raycast={() => null}><cylinderGeometry args={[radius, radius * 1.03, 0.24, 96]} /><meshPhysicalMaterial color={tint} roughness={0.62} envMapIntensity={0.16} /></mesh>
@@ -116,8 +146,7 @@ const Stand = ({ power }: { power: { v: number } }) => {
       {disc(5.35, 0, "#11404D")}
       {disc(5.8, -0.24, "#0D3440")}
       {disc(6.35, -0.5, "#0A2A34")}
-      <mesh position={[0, -0.34, 0]} rotation-x={Math.PI / 2} raycast={() => null}><torusGeometry args={[6.18, 0.055, 12, 160]} /><meshBasicMaterial ref={ring} toneMapped={false} /></mesh>
-      <mesh position={[0, 0.13, 0]} rotation-x={Math.PI / 2} raycast={() => null}><torusGeometry args={[5.2, 0.02, 8, 160]} /><meshBasicMaterial color="#FFB06B" toneMapped={false} /></mesh>
+      <mesh position={[0, -0.34, 0]} rotation-x={Math.PI / 2} raycast={() => null}><torusGeometry args={[6.18, 0.03, 12, 160]} /><meshBasicMaterial ref={ring} toneMapped={false} /></mesh>
       <mesh geometry={spill} position={[0, -0.36, 0]} rotation-x={-Math.PI / 2} raycast={() => null}><meshBasicMaterial ref={haze} vertexColors transparent blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} /></mesh>
       <pointLight ref={light} position={[0, 1.5, 3.4]} color="#FF8A3A" distance={11} decay={1.7} />
     </group>
@@ -140,18 +169,20 @@ function quad(w: number, h: number, p: THREE.Vector2[]) {
 
 const FACE = [[-W / 2, H / 2], [W / 2, H / 2], [W / 2, -H / 2], [-W / 2, -H / 2]];
 
-const Set = ({ image, wide, face, shout, watching, shown, calm }: Props) => {
+const Set = ({ image, preview, wide, face, shout, watching, shown, calm }: Props) => {
   const { camera, size } = useThree();
-  const rig = useIgno(), pointer = usePointer(), edge = useEdge();
+  const rig = useIgno(), pointer = usePointer();
+  // On a phone the screen fills the top of the canvas, and the canvas runs on down behind the words. Same height as the gap Events leaves for it.
+  const top = wide ? size.height : Math.min(size.width * 0.78, 460);
+  const edge = (z: number, distance: number) => Math.tan(THREE.MathUtils.degToRad(15)) * (size.width / top) * (distance - z);
   const lava = useMemo(() => { const l = createLava(); l.uFront.value = 1e3; return l; }, []);
-  const fx = useMemo(() => ({ in: { v: calm ? 1 : 0 }, ring: { v: calm ? 1 : 0 }, jolt: { v: 0 }, burst: { v: 0 } }), [calm]);
-  const drift = useMemo(() => new THREE.Vector2(), []);
-  const screen = useRef<THREE.Group>(null), perch = useRef<THREE.Group>(null), town = useRef<THREE.Group>(null);
+  const fx = useMemo(() => ({ in: { v: calm ? 1 : 0 }, ring: { v: calm ? 1 : 0 }, jolt: { v: 0 } }), [calm]);
+  const screen = useRef<THREE.Group>(null), perch = useRef<THREE.Group>(null), rock = useRef<THREE.Group>(null);
   // Known before anything is placed, so the islands start where they belong.
   const far = useMemo(() => {
-    const span = 2 * Math.tan(THREE.MathUtils.degToRad(15)) * (size.width / size.height);
+    const span = 2 * Math.tan(THREE.MathUtils.degToRad(15)) * (size.width / top);
     return wide ? Math.max(24, 20.6 / span) : Math.max(17, 11.6 / span);
-  }, [size, wide]);
+  }, [size, wide, top]);
   const pokes = useRef(0);
 
   const [island, islandB, rocks] = useMemo(() => [isle(12), isle(41), [11, 23, 37].map((s) => boulder(s, { crackScale: 0.17 }))], []);
@@ -160,8 +191,11 @@ const Set = ({ image, wide, face, shout, watching, shown, calm }: Props) => {
   useLayoutEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     cam.fov = 30;
+    cam.aspect = size.width / size.height;
+    if (wide) cam.clearViewOffset();
+    else cam.setViewOffset(size.width, top, 0, 0, size.width, size.height);
     cam.updateProjectionMatrix();
-  }, [camera]);
+  }, [camera, size, wide, top]);
 
   useEffect(() => {
     rig.pose.sit = 1;
@@ -172,11 +206,8 @@ const Set = ({ image, wide, face, shout, watching, shown, calm }: Props) => {
   useEffect(() => {
     if (!shown || calm) return;
     const t = gsap.timeline();
-    t.to(fx.in, { v: 1, duration: 1.5, ease: "power3.out" })
-      .to(fx.ring, { v: 1.5, duration: 0.5, ease: "power2.in" }, 0.55)
-      .call(() => { fx.jolt.v++; }, [], 1.05)
-      .fromTo(fx.burst, { v: 0.001 }, { v: 1, duration: 1.8, ease: "power1.out" }, 1.05)
-      .to(fx.ring, { v: 1, duration: 1.2, ease: "power2.out" }, 1.05)
+    t.to(fx.in, { v: 1, duration: 1.3, ease: "power3.out" })
+      .to(fx.ring, { v: 1, duration: 0.9, ease: "power2.out" }, 0.7)
       .call(() => { rig.play("wave"); }, [], 1.5);
     return () => { t.kill(); };
   }, [shown, calm, fx, rig]);
@@ -188,21 +219,41 @@ const Set = ({ image, wide, face, shout, watching, shown, calm }: Props) => {
   };
   const spot = useMemo(() => new THREE.Vector2(), []);
 
-  const perchAt = wide ? [-(edge(0.6, far) - 2.3), -1.5, 0.6] : [-(edge(2.6, far) - 1.75), -2.75, 2.6];
-  const ignoSize = wide ? 0.56 : 0.46;
+  /** Igno's island. On a phone it is at the bottom right, beside the words, and faces the middle. */
+  const place = useMemo(() => {
+    if (wide) return { at: [-(edge(0.6, far) - 2.3), -1.5, 0.6], tip: 0, press: 1 };
+    const half = top / 2, t = Math.tan(THREE.MathUtils.degToRad(15)) / half, down = Math.atan(1.65 / far), deep = far - 2.6;
+    const x = (Math.min(size.width / 2, 310) - 68) * t, y = (half - (size.height - 74)) * t;
+    return {
+      at: [x * deep, 1.3 + (y * Math.cos(down) - Math.sin(down)) * deep, far - (Math.cos(down) + y * Math.sin(down)) * deep],
+      // So far below the camera he would be seen from above. Tipped away to be seen from just over his head.
+      tip: 0.2 - Math.atan(-y) - down,
+      // Things near the edge of a wide view come out stretched. This takes it back out.
+      press: Math.cos(Math.atan(-y)),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size, wide, top, far]);
+  const side = wide ? 1 : -1;
+  // Just left of the middle, or further over when the events list needs the room. The list is placed by Events.
+  const middle = useMemo(() => {
+    if (!wide) return 0;
+    const w = size.width, list = w < 1280 ? w - 24 - 292 : w - Math.max(84, w / 2 - 756) - 312;
+    const unit = size.height / (2 * Math.tan(THREE.MathUtils.degToRad(15)) * far);
+    return Math.min(-0.15, (list - 22 - w / 2) / unit - W / 2 - 0.3);
+  }, [wide, size, far]);
+  const ignoSize = wide ? 0.5 : 0.46;
 
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05), t = calm ? 0 : clock.elapsedTime, k = fx.in.v;
-    drift.lerp(pointer.current, 1 - Math.exp(-dt * 3));
-    camera.position.set(drift.x * 0.7, (wide ? 1.7 : 1.3) + drift.y * 0.3, far);
-    camera.lookAt(drift.x * 0.12, wide ? 0.75 : -0.35, 0);
+    camera.position.set(0, wide ? 1.7 : 1.3, far);
+    camera.lookAt(0, wide ? 0.75 : -0.35, 0);
     camera.updateMatrixWorld();
     lava.uTime.value = clock.elapsedTime;
-    lava.uHeat.value = 0.75 * k + Math.max(0, fx.ring.v - 1) * 1.4;
+    lava.uHeat.value = 0.65 * k;
 
     const s = screen.current!;
-    s.position.set(wide ? -0.15 : 0, 0.05 - (1 - k) * 3.2 + Math.sin(t * 0.7) * 0.05, 0);
-    s.rotation.set(-drift.y * 0.035 - (1 - k) * 0.5, -0.17 + drift.x * 0.09, 0);
+    s.position.set(middle, 0.05 - (1 - k) * 3.2, 0);
+    s.rotation.set(-(1 - k) * 0.5, -0.17, 0);
     s.scale.setScalar(0.6 + k * 0.4);
     s.updateMatrixWorld();
     if (face.current && wide) {
@@ -213,15 +264,18 @@ const Set = ({ image, wide, face, shout, watching, shown, calm }: Props) => {
     }
 
     const p = perch.current!;
-    p.position.set(perchAt[0] - (1 - k) * 4, perchAt[1] + Math.sin(t * 0.55 + 1) * 0.12, perchAt[2]);
-    if (town.current) town.current.position.y = -3.15 + Math.sin(t * 0.5 + 3) * 0.12 - (1 - k) * 3;
+    p.position.set(place.at[0] - side * (1 - k) * 4, place.at[1] + Math.sin(t * 0.55 + 1) * (wide ? 0.12 : 0.07), place.at[2]);
+    p.rotation.x = place.tip;
+    p.scale.y = place.press;
+    p.updateMatrixWorld();
+    if (rock.current) rock.current.position.y = -3.5 + Math.sin(t * 0.5 + 3) * 0.1 - (1 - k) * 3;
     // He types, looks up at whatever you point at, and turns to the screen when you do.
     const idle = Math.sin(t * 0.45) > 0.25 && !watching.current;
     rig.pose.type = THREE.MathUtils.lerp(rig.pose.type, watching.current ? 0 : 1, 1 - Math.exp(-dt * 6));
-    rig.look.set(watching.current ? 0.5 : idle ? 0.1 : pointer.current.x * 0.6 - 0.3, watching.current ? 0.3 : idle ? -0.8 : pointer.current.y * 0.8 + 0.1);
+    rig.look.set(watching.current ? 0.5 : idle ? 0.1 : pointer.current.x * 0.6 - 0.3 * side, watching.current ? 0.3 : idle ? -0.8 : pointer.current.y * 0.8 + 0.1);
     rig.update(dt);
     if (shout.current) {
-      toPage(wide ? 0.5 : 0.35, wide ? 1.75 : 1.5, 0, p, spot);
+      toPage(wide ? 0.5 : -0.75, wide ? 1.75 : 3.5, 0, p, spot);
       shout.current.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`;
       shout.current.style.opacity = String(THREE.MathUtils.smoothstep(k, 0.9, 1));
     }
@@ -230,51 +284,38 @@ const Set = ({ image, wide, face, shout, watching, shown, calm }: Props) => {
   const poke = () => { if (fx.in.v > 0.98) rig.play(pokes.current++ % 2 ? "dizzy" : "wave"); };
   return (
     <>
-      <Planet position={wide ? [-(edge(-20, far) - 1.2), 7.6, -20] : [-(edge(-20, far) - 1), 5.6, -20]} radius={wide ? 4.6 : 2.8} calm={calm} />
-      <Ribbon calm={calm} speed={0.045} points={wide
-        ? [[-(edge(-6, far) + 2), 4.7, -6], [-(edge(-6, far) - 1.4), 3.9, -6], [-(edge(-5, far) - 3), 2.7, -5], [-(edge(-4, far) - 2), 1.7, -4], [-(edge(-3, far) + 2), 1.5, -3]]
-        : [[-9, 4.6, -6], [-4, 4.4, -6], [1, 3.7, -7], [6, 4.7, -7], [10, 4.4, -8]]} />
-      {wide && <Ribbon calm={calm} speed={0.06} points={[[edge(-7, far) + 3, 6.6, -7], [edge(-7, far) - 1.5, 6.4, -7], [edge(-6, far) - 2.6, 5.2, -6], [edge(-6, far) + 3, 4.3, -6]]} />}
-
-      <group ref={screen}><Screen image={image} drift={drift} /></group>
-      <group position={[wide ? -0.15 : 0, -2.72, 0]}><Stand power={fx.ring} /></group>
+      <group ref={screen}><Screen image={image} preview={preview} calm={calm} /></group>
+      <group position={[middle, -2.72, 0]}><Stand power={fx.ring} /></group>
 
       <group ref={perch}>
         <mesh geometry={island} material={ground} scale={wide ? [2.15, 1.55, 1.75] : [1.7, 1.2, 1.4]} position={[0, -0.02, 0]} castShadow receiveShadow raycast={() => null} />
         {/* Side on, with the laptop beside him rather than in front of him. */}
-        <group position={[wide ? -0.5 : -0.4, 0, 0]} rotation-y={0.92} scale={ignoSize}>
+        <group position={[wide ? -0.5 : 0.4, 0, 0]} rotation-y={0.92 * side} scale={ignoSize}>
           <group onPointerDown={(e) => { e.stopPropagation(); poke(); }} onPointerOver={() => { document.body.dataset.cursor = "grab"; }} onPointerOut={() => { delete document.body.dataset.cursor; }}>
             <primitive object={rig.object} position={[0, 0.02, -0.5]} />
           </group>
-          <group position={[0.42, 0, 1.6]} rotation-y={-0.42} scale={1.05}><Laptop /></group>
+          <group position={[0.42 * side, 0, 1.6]} rotation-y={-0.42 * side} scale={1.05}><Laptop /></group>
         </group>
       </group>
 
       {wide && (
         <>
-          <group ref={town} position={[edge(0, far) - 2.6, -3.15, 0]}>
-            <mesh geometry={islandB} material={ground} scale={[3.3, 1.9, 2.4]} castShadow receiveShadow raycast={() => null} />
-            <group scale={[2.3, 1.75, 1.7]} position={[0.1, -0.03, 0]}><City /></group>
-            <pointLight position={[0, 0.9, 1.9]} color="#FF8A3A" intensity={5} distance={6} decay={1.7} />
-            <Ribbon calm={calm} speed={0.08} points={[[-3.6, 0.15, 1.7], [-2.2, -0.12, 2.5], [0.2, 0.1, 2.75], [2.6, 0.05, 2], [3.6, 0.5, 0.2], [2.6, -0.9, 2.3], [0.6, -2.4, 1.6], [0, -4, 0.4]]} />
-          </group>
-          <LooseRock at={[-(edge(1, far) - 0.75), -3.9, 1]} size={0.4} seed={3} geo={rocks[0]} mat={stone} jolt={fx.jolt} calm={calm} />
-          <LooseRock at={[-(edge(1, far) - 3.4), -3.7, 1]} size={0.36} seed={7} geo={rocks[1]} mat={stone} jolt={fx.jolt} calm={calm} />
-          <LooseRock at={[1.6, 3.45, -2]} size={0.42} seed={5} geo={rocks[2]} mat={stone} jolt={fx.jolt} calm={calm} />
-          <LooseRock at={[4.6, 4.35, -1]} size={0.62} seed={9} geo={rocks[0]} mat={stone} jolt={fx.jolt} calm={calm} />
-          <LooseRock at={[2.7, -4.35, 2]} size={0.38} seed={4} geo={rocks[1]} mat={stone} jolt={fx.jolt} calm={calm} />
-          <LooseRock at={[-2.9, -4.2, 1.4]} size={0.32} seed={8} geo={rocks[2]} mat={stone} jolt={fx.jolt} calm={calm} />
+          {/* Weighs against Igno's island on the other side. */}
+          <group ref={rock} position={[edge(0, far) - 2.1, -3.5, 0]}><mesh geometry={islandB} material={ground} scale={[1.75, 1.25, 1.35]} rotation-y={0.6} raycast={() => null} /></group>
+          <LooseRock at={[-(edge(1, far) - (size.width < 1280 ? -0.3 : 0.1)), 4.1, 1]} size={0.6} seed={9} geo={rocks[2]} mat={stone} jolt={fx.jolt} calm={calm} />
+          <LooseRock at={[edge(1, far) - 0.2, 2.6, 1]} size={0.56} seed={3} geo={rocks[0]} mat={stone} jolt={fx.jolt} calm={calm} />
+          <LooseRock at={[-(edge(1, far) - 4.6), -3.75, 1]} size={0.3} seed={7} geo={rocks[1]} mat={stone} jolt={fx.jolt} calm={calm} />
+          <LooseRock at={[edge(1, far) - 4.4, -3.8, 1]} size={0.34} seed={4} geo={rocks[1]} mat={stone} jolt={fx.jolt} calm={calm} />
         </>
       )}
       {!wide && <LooseRock at={[4.3, 2.9, -1]} size={0.5} seed={9} geo={rocks[0]} mat={stone} jolt={fx.jolt} calm={calm} />}
-      <Debris geo={rocks[0]} mat={stone} calm={calm} />
-      <Embers burst={fx.burst} />
+      <Embers count={9} />
       <Glow />
     </>
   );
 };
 
-/** The events stage: a glass screen on a burning ring, with Igno at his laptop beside it. */
+/** The events stage: a glass screen on a stand, with Igno at his laptop beside it. */
 const EventsScene = ({ active, ...props }: Props & { active: boolean }) => (
   <StageCanvas active={active}>
     <fog attach="fog" args={["#0A3642", 24, 74]} />

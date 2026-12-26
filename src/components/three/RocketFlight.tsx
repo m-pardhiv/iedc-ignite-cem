@@ -1,221 +1,239 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { flight, type DockName } from "@/lib/flight";
+import { flight, STOPS } from "@/lib/flight";
 import { haloTexture, Rocket } from "./models";
 import Studio from "./Studio";
 
 /**
- * The rocket that travels down the home page as you scroll. It lifts off the
- * launch pad in the journey, calls at every program, loops through the events
- * and the gallery, and lands beside the team. It never takes a click.
+ * The rocket that goes down the home page with you. Every section has a landing pad
+ * (`data-pad`) in an empty place. It hovers over it while you read, takes off when you
+ * scroll away, and comes down on the next section's pad. It never takes a click.
+ *
+ * It is drawn on a small canvas that is moved about the page. In the air the canvas is
+ * fixed to the window; on a pad it is part of the page, and nothing is drawn at all:
+ * the bobbing is a CSS animation of the finished picture.
+ * So scrolling carries it along like any other element, with no work and no lag.
  */
-interface Beat {
-  /** Page scroll at which it is here. */
-  at: number;
-  /** A landing spot to stand on (`dock` alone) or to hover near (`dock` with dx, dy in rocket units). */
-  dock?: DockName;
-  dx?: number;
-  dy?: number;
-  /** Otherwise a place on the screen, 0 to 1. */
-  x?: number;
-  y?: number;
-  /** Pixels per rocket unit. */
-  size?: number;
+interface Pad {
+  el: HTMLElement;
+  /** Middle of the rocket when it hovers here, in page pixels. */
+  x: number;
+  y: number;
+  /** Pixels per rocket unit. The model is about 2.5 units tall. */
+  size: number;
+  hover: number;
 }
+interface Place { top: number; end: number; pad: Pad | null }
 
-/** The whole route, worked out again whenever the page changes size. */
-function plot(): Beat[] {
-  const j = flight.journey;
-  if (!j) return [];
-  const top = (id: string) => { const el = document.getElementById(id); return el ? el.getBoundingClientRect().top + scrollY : null; };
-  const vh = innerHeight, wide = innerWidth >= 1024, near = wide ? 62 : 38, mid = wide ? 40 : 26, small = wide ? 24 : 17;
-  const s = (stops: number) => j.top + stops * j.stop;
-  const list: Beat[] = [
-    { at: -1, dock: "pad" }, { at: s(0.14), dock: "pad" },
-    { at: s(0.36), x: wide ? 0.8 : 0.72, y: 0.16, size: near },
-    { at: s(0.6), x: wide ? 0.3 : 0.2, y: 0.34, size: near * 1.25 },
-    { at: s(0.86), x: wide ? 0.52 : 0.12, y: wide ? 0.2 : 0.29, size: mid },
-    { at: s(1.14), x: wide ? 0.6 : 0.1, y: wide ? 0.16 : 0.31, size: small * 1.2 },
-    { at: s(1.42), x: wide ? 0.42 : 0.3, y: 0.2, size: mid },
-    { at: s(1.8), dock: "i1" }, { at: s(2.18), dock: "i1" },
-    { at: s(2.46), x: 0.5, y: 0.12, size: near },
-    { at: s(2.62), x: 0.72, y: 0.4, size: near * 1.2 },
-    { at: s(2.86), dock: "i2", dx: -3, dy: 3.3 }, { at: s(3.16), dock: "i2", dx: -2.8, dy: 4.3 },
-    { at: s(3.5), x: 0.34, y: wide ? 0.78 : 0.5, size: near * 1.3 },
-    { at: s(3.86), dock: "i3", dx: 3.2, dy: 3.4 }, { at: s(4.16), dock: "i3", dx: 3, dy: 4.4 },
-    { at: s(4.5), x: 0.6, y: wide ? 0.74 : 0.5, size: near * 1.3 },
-    { at: s(4.86), dock: "i4", dx: -3.2, dy: 3.2 }, { at: s(5.08), dock: "i4", dx: -3, dy: 4.2 },
-  ];
-  const events = top("events"), gallery = top("gallery"), team = top("team");
-  if (events !== null) list.push(
-    { at: events - vh * 0.55, x: 0.86, y: 0.42, size: near },
-    { at: events - vh * 0.3, x: wide ? 0.62 : 0.3, y: 0.5, size: near * 1.35 },
-    { at: events - vh * 0.06, x: wide ? 0.66 : 0.82, y: wide ? 0.27 : 0.39, size: mid },
-    { at: events + vh * 0.14, x: wide ? 0.69 : 0.86, y: wide ? 0.2 : 0.26, size: mid },
-    // On a phone the list fills the screen, so it waits out of sight until that has gone by.
-    { at: events + vh * 0.4, x: wide ? 0.4 : 1.3, y: 0.16, size: near },
-  );
-  // A loop on the way into the gallery, later on a phone so the list of events is clear first.
-  if (gallery !== null && wide) list.push(
-    { at: gallery - vh * 0.62, x: 0.12, y: 0.42, size: near * 1.2 },
-    { at: gallery - vh * 0.5, x: 0.3, y: 0.7, size: near * 1.35 },
-    { at: gallery - vh * 0.38, x: 0.5, y: 0.44, size: near * 1.2 },
-    { at: gallery - vh * 0.27, x: 0.34, y: 0.2, size: near },
-    { at: gallery - vh * 0.12, x: 0.62, y: 0.16, size: mid },
-    { at: gallery + vh * 0.12, x: 0.955, y: 0.24, size: mid },
-  );
-  else if (gallery !== null) list.push(
-    { at: gallery - vh * 0.5, x: 1.3, y: 0.6, size: near },
-    { at: gallery - vh * 0.36, x: 0.55, y: 0.74, size: near * 1.2 },
-    { at: gallery - vh * 0.25, x: 0.18, y: 0.5, size: near * 1.2 },
-    { at: gallery - vh * 0.14, x: 0.45, y: 0.24, size: near },
-    { at: gallery + vh * 0.06, x: 1.3, y: 0.18, size: mid },
-  );
-  if (team !== null) {
-    if (gallery !== null) list.push({ at: Math.max(gallery + vh * 0.2, team - vh * 0.72), x: wide ? 0.955 : 1.3, y: 0.6, size: mid });
-    const pad = document.getElementById("touchdown")?.getBoundingClientRect();
-    // Down in time to be seen: a little after the pad itself comes into view.
-    const down = pad ? pad.top + scrollY - vh * 0.62 : team - vh * 0.2;
-    list.push({ at: down - vh * 0.26, x: wide ? 0.62 : 0.6, y: 0.2, size: near }, { at: down, dock: "team" }, { at: 1e7, dock: "team" });
-  }
-  const end = document.documentElement.scrollHeight - vh;
-  return list.map((b) => (b.at < 1e6 && b.at > end - 2 ? { ...b, at: end - 2 } : b)).sort((a, b) => a.at - b.at);
-}
+/** How high it floats, in rocket units: level with the bulb and the rings on their podiums, and higher over the pads that are seen more from above. */
+const hoverAt = (stop: string) => (stop === "intro" ? 0.5 : 0.88);
 
-const SPARKS = 150;
-interface Spark { x: number; y: number; vx: number; vy: number; life: number; span: number; size: number }
+/** Where every section starts, and where its pad is. */
+const survey = (): Place[] =>
+  STOPS.map((id) => {
+    const section = document.getElementById(id)?.getBoundingClientRect();
+    const top = (section?.top ?? Infinity) + scrollY, end = top + (section?.height ?? 0);
+    // A section may have one pad for phones and one for wide screens. Only the one on show counts.
+    const el = [...document.querySelectorAll<HTMLElement>(`[data-pad="${id}"]`)].find((p) => p.offsetWidth);
+    const r = el?.getBoundingClientRect();
+    if (!el || !r) return { top, end, pad: null };
+    const size = r.width / 3.9, hover = hoverAt(id);
+    return { top, end, pad: { el, x: r.left + r.width / 2, y: r.top + scrollY + r.height * 0.42 - size * (1.06 + hover), size, hover } };
+  });
+
+const SPARKS = 90;
+/** How far over a pad it lines up before coming straight down, in rocket units. */
+const ABOVE = 1.2;
 const smooth = THREE.MathUtils.smoothstep, clamp = THREE.MathUtils.clamp;
 
-const Pilot = () => {
-  const { size, invalidate } = useThree();
+/** Eases towards a goal that may itself be moving, without ever jerking. */
+function chase(at: number, to: number, v: number, time: number, dt: number): [number, number] {
+  const w = 2 / time, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const d = at - to, k = (v + w * d) * dt;
+  return [to + (d + k) * e, (v - w * k) * e];
+}
+
+const Pilot = ({ shell, float, box }: { shell: RefObject<HTMLDivElement>; float: RefObject<HTMLDivElement>; box: number }) => {
+  const invalidate = useThree((s) => s.invalidate);
   const ref = useRef<THREE.Group>(null), body = useRef<THREE.Group>(null), sparks = useRef<THREE.InstancedMesh>(null);
-  const thrust = useMemo(() => ({ v: -1.08 }), []);
-  const beats = useRef<Beat[]>([]);
-  const now = useMemo(() => ({ x: 0, y: 0, size: 30, vx: 0, vy: 0, angle: 0, spin: 0, set: false, docked: true, owed: 0 }), []);
-  const pool = useMemo<Spark[]>(() => Array.from({ length: SPARKS }, () => ({ x: 0, y: 0, vx: 0, vy: 0, life: 0, span: 1, size: 1 })), []);
+  const thrust = useMemo(() => ({ v: -1.25 }), []);
+  const map = useRef<Place[]>([]), read = useRef(0);
+  const me = useMemo(() => ({
+    /** `away` is out of sight above the page. `land` and `rest` are in page pixels, `air` in window pixels. */
+    mode: "away" as "away" | "air" | "land" | "rest",
+    stop: 0, x: 0, y: 0, vx: 0, vy: 0, size: 30, angle: 0, spin: 0,
+    boost: 0, hop: 0, phase: 0, owed: 0,
+    scroll: 0, flow: 0, moved: 0, run: 0, seen: 0,
+  }), []);
+  const pool = useMemo(() => Array.from({ length: SPARKS }, () => ({ x: 0, y: 0, vx: 0, vy: 0, life: 0, span: 1, size: 1 })), []);
   const tmp = useMemo(() => ({ o: new THREE.Object3D(), c: new THREE.Color(), hot: new THREE.Color("#FFE0A6"), warm: new THREE.Color("#FF7A2F"), dim: new THREE.Color("#5A2413"), next: 0 }), []);
 
+  const emit = (x: number, y: number, vx: number, vy: number, span: number, size: number) =>
+    Object.assign(pool[(tmp.next = (tmp.next + 1) % SPARKS)], { x, y, vx, vy, life: 1, span, size });
+  const dust = () => {
+    const down = 1.05 + (map.current[me.stop]?.pad?.hover ?? 0);
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * 6.2832, s = me.size;
+      emit(me.x + Math.cos(a) * s * 0.5, me.y + s * down, Math.cos(a) * s * (3 + Math.random() * 2.4), Math.sin(a) * s - s * 0.7, 0.5 + Math.random() * 0.35, 1.2);
+    }
+  };
+  const light = (on: boolean) => {
+    map.current[me.stop]?.pad?.el.setAttribute("data-landed", String(on));
+    const el = float.current!;
+    // Takes off from wherever it had bobbed to.
+    if (!on && el.classList.contains("hovering")) {
+      const at = new DOMMatrix(getComputedStyle(el).transform);
+      me.y += at.f;
+      me.angle -= Math.atan2(at.b, at.a);
+    }
+    el.style.setProperty("--bob", `${(me.size * 0.1).toFixed(1)}px`);
+    el.classList.toggle("hovering", on);
+  };
+  /** Page pixels to window pixels, or back. */
+  const shift = (by: number) => { me.y += by; pool.forEach((s) => { s.y += by; }); };
+
+  const measure = () => {
+    read.current = performance.now();
+    map.current = survey();
+    const pad = map.current[me.stop].pad;
+    if (me.mode === "rest" && pad) Object.assign(me, { x: pad.x, y: pad.y, size: pad.size });
+  };
+  /** A pad can move without the page changing height, so its place is checked again on the way there. */
+  const recheck = () => { if (performance.now() - read.current > 250) measure(); };
+
+  const head = (stop: number) => {
+    if (stop === me.stop) return;
+    const grounded = me.mode === "rest" || me.mode === "land";
+    if (grounded) {
+      if (me.mode === "rest") { light(false); dust(); me.boost = 0.32; }
+      shift(-scrollY);
+    }
+    if (me.mode === "away") { me.x = innerWidth * 0.7; me.y = -me.size * 2; me.vx = me.vy = me.boost = 0; }
+    // Left behind on a pad that has scrolled off: it joins you at the edge of the screen.
+    const edge = me.size * 2.2, y = clamp(me.y, -edge, innerHeight + edge);
+    if (y !== me.y) { me.y = y; me.boost = 0; pool.forEach((s) => { s.life = 0; }); }
+    me.hop = 0;
+    me.stop = stop;
+    me.mode = "air";
+    invalidate();
+  };
+
   useEffect(() => {
-    let raf = 0, timer = 0;
-    const measure = () => { beats.current = plot(); };
-    // The page grows as pictures and scenes load in.
-    const ro = new ResizeObserver(() => { window.clearTimeout(timer); timer = window.setTimeout(measure, 120); });
-    ro.observe(document.body);
-    measure();
-    const tick = () => {
-      // Nothing to draw while it stands on its pad out of sight and the sparks are out.
-      const away = now.set && now.docked && (now.y < -200 || now.y > innerHeight + 200) && pool.every((s) => s.life <= 0);
-      if (!away) invalidate();
-      else follow();
-      raf = requestAnimationFrame(tick);
+    /** Leaves for the next section as soon as it starts to take over the screen, in either direction. */
+    const choose = (line: number) => {
+      const y = scrollY + innerHeight * line;
+      let stop = 0;
+      map.current.forEach((p, i) => { if (p.top <= y) stop = i; });
+      // A short section can share the screen with its neighbour. Stay while all of it can still be seen.
+      const slack = innerHeight * 0.1;
+      const whole = (i: number) => i > 0 && map.current[i].top > scrollY - slack && map.current[i].end < scrollY + innerHeight + slack;
+      if (whole(me.stop)) return;
+      head(whole(stop - 1) ? stop - 1 : stop);
     };
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); window.clearTimeout(timer); ro.disconnect(); };
+    const onScroll = () => {
+      const d = scrollY - me.seen;
+      me.seen = scrollY;
+      me.moved = performance.now();
+      recheck();
+      me.run = d * me.run < 0 ? d : me.run + d;
+      if (Math.abs(me.run) > 24) choose(me.run > 0 ? 0.7 : 0.3);
+    };
+    const remeasure = () => { measure(); invalidate(); };
+    // Fires as the page changes height, before it is painted, so it moves together with its pad.
+    const ro = new ResizeObserver(remeasure);
+    ro.observe(document.body);
+    me.seen = me.scroll = scrollY;
+    remeasure();
+    choose(0.5);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", remeasure);
+    flight.hop = () => { if (me.mode === "rest" && !me.hop) { me.hop = 0.001; dust(); invalidate(); } };
+    return () => { ro.disconnect(); window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", remeasure); flight.hop = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Where a beat is right now, in window pixels. */
-  const place = (b: Beat, out: { x: number; y: number; size: number }) => {
-    if (!b.dock) return Object.assign(out, { x: b.x! * size.width, y: b.y! * size.height, size: b.size! });
-    if (b.dock === "team") {
-      const r = document.getElementById("touchdown")?.getBoundingClientRect();
-      if (!r) return Object.assign(out, { x: size.width / 2, y: -300, size: 30 });
-      const s = r.width / 3.9;
-      return Object.assign(out, { x: r.left + r.width / 2, y: r.top + r.height * 0.42 - s * 1.06, size: s });
+  useFrame((_, delta) => {
+    const dt = clamp(delta, 0.001, 0.04), { o, c, hot, warm, dim } = tmp;
+    const w = innerWidth, h = innerHeight, now = scrollY, moved = now - me.scroll;
+    me.scroll = now;
+    me.flow += (moved / dt - me.flow) * (1 - Math.exp(-dt * 8));
+    const still = performance.now() - me.moved;
+    if (me.mode === "air" || me.mode === "land") recheck();
+    let pad = map.current[me.stop]?.pad ?? null, upright = 1, lift = 0;
+
+    if (me.mode === "air") {
+      // The page slides by underneath, and takes the sparks with it.
+      pool.forEach((s) => { s.y -= moved; });
+      const shown = (p: Pad) => p.y - now - p.size * 1.5 > 50 && p.y - now + p.size * 1.3 < h;
+      let clear = !!pad && shown(pad);
+      // Stopped between two sections: go to whichever pad can be seen.
+      if (pad && !clear && still > 350) {
+        const other = map.current.findIndex((p) => p.pad && shown(p.pad));
+        if (other > 0) { me.stop = other; pad = map.current[other].pad; clear = true; }
+      }
+      me.phase += dt;
+      me.boost -= dt;
+      let gx: number, gy: number, time = 0.36;
+      const settling = clear || still > 260;
+      if (me.boost > 0) { gx = me.x; gy = me.y - me.size * 3.4; time = 0.3; }
+      else if (!pad) { gx = w * 0.72; gy = -me.size * 5; }
+      else if (settling) { gx = pad.x; gy = pad.y - now - pad.size * ABOVE; }
+      else { gx = w * (0.5 + 0.3 * Math.sin(me.phase * 1.3 + 0.8)); gy = h * (0.44 + 0.14 * Math.sin(me.phase * 2.1)); time = 0.5; }
+      [me.x, me.vx] = chase(me.x, gx, me.vx, time, dt);
+      [me.y, me.vy] = chase(me.y, gy, me.vy, time, dt);
+      if (pad) me.size += (pad.size - me.size) * (1 - Math.exp(-dt * 3));
+      const gap = Math.hypot(gx - me.x, gy - me.y);
+      upright = pad && settling && me.boost <= 0 ? 1 - smooth(gap, me.size * 0.8, me.size * 3.2) : me.boost > 0 ? 1 : 0;
+
+      const out = me.y < -me.size * 2 || me.y > h + me.size * 2;
+      if (!pad) { if (me.y < -me.size * 2.4) me.mode = "away"; }
+      else if (settling && out && still > 260) { Object.assign(me, { mode: "rest", x: pad.x, y: pad.y, size: pad.size, vx: 0, vy: 0, angle: 0 }); light(true); }
+      else if (settling && me.boost <= 0 && gap < me.size * 0.5 && Math.abs(me.flow) < 260) { shift(now); me.vy += me.flow; me.mode = "land"; }
+    } else if (me.mode === "land" && pad) {
+      [me.x, me.vx] = chase(me.x, pad.x, me.vx, 0.16, dt);
+      [me.y, me.vy] = chase(me.y, pad.y, me.vy, 0.24, dt);
+      me.size += (pad.size - me.size) * (1 - Math.exp(-dt * 9));
+      if (Math.abs(me.y - pad.y) < 0.8 && Math.abs(me.x - pad.x) < 0.8) {
+        Object.assign(me, { mode: "rest", x: pad.x, y: pad.y, size: pad.size, vx: 0, vy: 0 });
+        light(true);
+        dust();
+      }
+    } else if (me.mode === "rest" && me.hop) {
+      me.hop += dt / 1.7;
+      if (me.hop >= 1) { me.hop = 0; dust(); }
+      lift = Math.sin(me.hop * Math.PI) ** 1.4 * me.size * 1.5;
     }
-    const d = flight.docks[b.dock];
-    if (!d) return Object.assign(out, { x: size.width * 0.7, y: size.height * 1.6, size: 30 });
-    const r = d.el.getBoundingClientRect();
-    if (b.dx === undefined) return Object.assign(out, { x: r.left + d.x, y: r.top + d.y - d.size * (1.06 + flight.hop.v * 2.6), size: d.size });
-    return Object.assign(out, { x: r.left + d.x + b.dx * d.size, y: r.top + d.y - b.dy! * d.size, size: d.size });
-  };
-  const four = useMemo(() => Array.from({ length: 4 }, () => ({ x: 0, y: 0, size: 30 })), []);
 
-  /** Where it should be for this scroll position. `held` is 1 while it stands on something. */
-  const aim = () => {
-    const list = beats.current;
-    if (list.length < 2) return null;
-    const y = scrollY;
-    let i = list.findIndex((b) => b.at > y) - 1;
-    if (i < 0) i = i === -2 ? list.length - 2 : 0;
-    const pick = (n: number) => list[clamp(n, 0, list.length - 1)];
-    const a = pick(i), b = pick(i + 1);
-    [pick(i - 1), a, b, pick(i + 2)].forEach((q, n) => place(q, four[n]));
-    const k = clamp((y - a.at) / Math.max(1, b.at - a.at), 0, 1);
-    const stands = (q: Beat) => !!q.dock && q.dx === undefined;
-    if (stands(a) && a.dock === b.dock) return { ...four[1], held: 1 };
-    const spline = (key: "x" | "y") => {
-      const [p, q, r, s] = four.map((f) => f[key]);
-      return 0.5 * (2 * q + (r - p) * k + (2 * p - 5 * q + 4 * r - s) * k * k + (3 * q - p - 3 * r + s) * k * k * k);
-    };
-    const held = Math.max(stands(a) ? 1 - smooth(k, 0, 0.22) : 0, stands(b) ? smooth(k, 0.8, 1) : 0);
-    return { x: spline("x"), y: spline("y"), size: THREE.MathUtils.lerp(four[1].size, four[2].size, smooth(k, 0, 1)), held };
-  };
-  /** Keeps up with its pad while there is nothing to draw. */
-  const follow = () => {
-    const to = aim();
-    if (!to) return;
-    now.docked = to.held > 0.99;
-    Object.assign(now, { x: to.x, y: to.y, size: to.size, vx: 0, vy: 0, angle: 0 });
-  };
+    // Nose first along its way over the page, upright to take off and land.
+    const vx = me.vx, vy = me.vy + (me.mode === "air" ? me.flow : 0), speed = Math.hypot(vx, vy);
+    const cruise = me.mode === "air" ? smooth(speed, 50, 280) * (1 - upright) : 0;
+    const want = Math.atan2(-vx, -vy) * cruise;
+    const turn = Math.atan2(Math.sin(want - me.angle), Math.cos(want - me.angle));
+    me.angle += turn * (1 - Math.exp(-dt * (me.mode === "air" ? 7 : 12)));
+    me.spin += dt * cruise * 2.4;
+    if (cruise < 0.05) me.spin += (Math.round(me.spin / 6.2832) * 6.2832 - me.spin) * (1 - Math.exp(-dt * 6));
+    const burn = me.mode === "rest" ? (me.hop ? 0.3 : -1.25) : me.boost > 0 ? 0.9 : 0.1 + cruise * 0.7;
+    thrust.v += (burn - thrust.v) * (1 - Math.exp(-dt * 9));
 
-  const emit = (x: number, y: number, vx: number, vy: number, span: number, s: number) => {
-    const p = pool[(tmp.next = (tmp.next + 1) % SPARKS)];
-    Object.assign(p, { x, y, vx, vy, life: 1, span, size: s });
-  };
+    // ── The canvas goes to the rocket ──
+    const y = me.y - lift, half = box / 2, el = shell.current!;
+    el.style.position = me.mode === "air" ? "fixed" : "absolute";
+    el.style.visibility = me.mode === "away" ? "hidden" : "visible";
+    el.style.transform = `translate3d(${(me.x - half).toFixed(2)}px, ${(y - half).toFixed(2)}px, 0)`;
+    ref.current!.scale.setScalar(me.size);
+    ref.current!.rotation.z = me.angle;
+    body.current!.rotation.y = me.spin + 0.35;
 
-  useFrame(({ clock }, delta) => {
-    const dt = clamp(delta, 0.001, 0.05), to = aim(), { o, c, hot, warm, dim } = tmp;
-    if (!to || !ref.current) return;
-    if (!now.set) { Object.assign(now, to, { set: true }); }
-    const loose = 1 - to.held;
-    const t = clock.elapsedTime;
-    const tx = to.x + Math.sin(t * 1.1) * 5 * loose, ty = to.y + Math.sin(t * 1.7) * 7 * loose;
-    // Trails its mark in the air, and is fixed to it on the ground.
-    const k = 1 - Math.exp((-dt * 7) / Math.max(0.002, loose));
-    const px = now.x, py = now.y;
-    now.x += (tx - now.x) * k;
-    now.y += (ty - now.y) * k;
-    now.size += (to.size - now.size) * (1 - Math.exp((-dt * 6) / Math.max(0.01, loose)));
-    const ease = 1 - Math.exp(-dt * 9);
-    now.vx += ((now.x - px) / dt - now.vx) * ease;
-    now.vy += ((now.y - py) / dt - now.vy) * ease;
-    const speed = Math.hypot(now.vx, now.vy) * loose, moving = smooth(speed, 60, 260);
-
-    // Nose first when it is going somewhere, upright when it is not.
-    const heading = Math.atan2(-now.vx, -now.vy), rest = Math.sin(t * 0.9) * 0.06 * loose - 0.3 * loose;
-    const want = to.held > 0.6 ? 0 : moving > 0.02 ? heading : rest;
-    const turn = Math.atan2(Math.sin(want - now.angle), Math.cos(want - now.angle));
-    now.angle += turn * (1 - Math.exp(-dt * (to.held > 0.6 ? 12 : 2 + moving * 9)));
-    now.spin += dt * moving * 2.6;
-    if (to.held > 0.9) now.spin += (Math.round(now.spin / 6.2832) * 6.2832 - now.spin) * (1 - Math.exp(-dt * 6));
-
-    const g = ref.current;
-    g.position.set(now.x - size.width / 2, size.height / 2 - now.y, 0);
-    g.scale.setScalar(now.size);
-    g.rotation.z = now.angle;
-    body.current!.rotation.y = now.spin + 0.35;
-    const hop = to.held > 0.9 ? flight.hop.v : 0;
-    const burn = to.held > 0.97 && hop < 0.01 ? -1.08 : clamp(moving * 0.9 + hop * 0.5, 0, 1);
-    thrust.v += (burn - thrust.v) * (1 - Math.exp(-dt * 8));
-
-    // Sparks from the tail, and a ring of dust when it lifts off or lands.
-    const docked = to.held > 0.97;
-    if (docked !== now.docked && now.y > -100 && now.y < size.height + 100) {
-      const foot = now.y + now.size * 1.05;
-      for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.2832; emit(now.x + Math.cos(a) * now.size * 0.5, foot, Math.cos(a) * now.size * (4 + Math.random() * 3), Math.sin(a) * now.size * 1.1 - now.size * 0.8, 0.6 + Math.random() * 0.4, 1.3); }
+    // ── Sparks from the tail ──
+    const bx = Math.sin(me.angle), by = Math.cos(me.angle);
+    me.owed += dt * (me.mode === "rest" ? (me.hop ? 34 : 0) : me.mode === "away" ? 0 : 22 + cruise * 62);
+    while (me.owed > 1) {
+      me.owed--;
+      const back = me.size * (1.6 + Math.random() * 0.5), side = (Math.random() - 0.5) * me.size * 0.34;
+      emit(me.x + bx * back + by * side, y + by * back - bx * side, bx * me.size * 1.8 + (Math.random() - 0.5) * 24, by * me.size * 1.8 + (Math.random() - 0.5) * 24, 0.35 + Math.random() * 0.45, 0.6 + Math.random() * 0.8);
     }
-    if (docked !== now.docked) document.getElementById("touchdown")?.setAttribute("data-landed", String(docked && scrollY > innerHeight * 3));
-    now.docked = docked;
-    const back = { x: Math.sin(now.angle), y: Math.cos(now.angle) }; // out of the tail, y down
-    now.owed += dt * (docked ? hop * 60 : 16 + moving * 120);
-    while (now.owed > 1) {
-      now.owed--;
-      const away = now.size * (1.7 + Math.random() * 0.5), side = (Math.random() - 0.5) * now.size * 0.34, lag = Math.random();
-      emit(now.x + back.x * away - now.vx * dt * lag + back.y * side, now.y + back.y * away - now.vy * dt * lag - back.x * side,
-        back.x * now.size * 1.6 + (Math.random() - 0.5) * 26, back.y * now.size * 1.6 + (Math.random() - 0.5) * 26, 0.45 + Math.random() * 0.75, 0.6 + Math.random() * 0.8);
-    }
+    let alive = false;
     pool.forEach((s, i) => {
       if (s.life > 0) {
         s.life -= dt / s.span;
@@ -223,19 +241,25 @@ const Pilot = () => {
         s.y += s.vy * dt;
         s.vx *= 1 - dt * 1.6;
         s.vy *= 1 - dt * 1.6;
+        alive = true;
       }
-      const l = Math.max(0, s.life);
-      o.position.set(s.x - size.width / 2, size.height / 2 - s.y, -200);
-      // Streaks along the way they fly, so they read as sparks.
-      const w = l ? l ** 0.8 * s.size * now.size * 0.3 + 1.5 : 0;
+      const l = Math.max(0, s.life), px = s.x - me.x, py = y - s.y;
+      // Gone before they reach the edge of the canvas, so it never shows.
+      const near = 1 - smooth(Math.max(Math.abs(px), Math.abs(py)) / half, 0.6, 0.94);
+      const width = l ? (l ** 0.8 * s.size * me.size * 0.3 + 1.2) * near : 0;
+      o.position.set(px, py, -200);
       o.rotation.z = Math.atan2(-s.vy, s.vx);
-      o.scale.set(w * (1 + Math.min(1.6, Math.hypot(s.vx, s.vy) / (now.size * 2.2))), w, 1);
+      o.scale.set(width * (1 + Math.min(1.6, Math.hypot(s.vx, s.vy) / (me.size * 2.2))), width, 1);
       o.updateMatrix();
       sparks.current!.setMatrixAt(i, o.matrix);
       sparks.current!.setColorAt(i, l > 0.7 ? c.lerpColors(warm, hot, (l - 0.7) / 0.3) : c.lerpColors(dim, warm, l / 0.7));
     });
     sparks.current!.instanceMatrix.needsUpdate = true;
     sparks.current!.instanceColor!.needsUpdate = true;
+
+    // Standing still with nothing left to burn: stop drawing until it is needed again.
+    const asleep = me.mode === "away" || (me.mode === "rest" && !me.hop && !alive && thrust.v < -1.23 && Math.abs(turn) < 0.002);
+    if (!asleep) invalidate();
   });
 
   return (
@@ -252,20 +276,31 @@ const Pilot = () => {
   );
 };
 
-const RocketFlight = () => (
-  <div className="pointer-events-none fixed inset-0 z-40" aria-hidden="true">
-    <Canvas
-      orthographic
-      frameloop="demand"
-      dpr={[1, 1.5]}
-      gl={{ alpha: true, antialias: true, toneMapping: THREE.NeutralToneMapping }}
-      camera={{ position: [0, 0, 600], zoom: 1, near: 1, far: 1600 }}
-      style={{ pointerEvents: "none" }}
-    >
-      <Studio />
-      <Pilot />
-    </Canvas>
-  </div>
-);
+const RocketFlight = () => {
+  const shell = useRef<HTMLDivElement>(null), float = useRef<HTMLDivElement>(null);
+  // Room for the rocket at its largest, its flame and a tail of sparks.
+  const box = useMemo(() => (innerWidth >= 1024 ? 460 : 220), []);
+  return (
+    // Clipped, so the canvas can stand near the page's edge without making it scroll sideways.
+    <div className="pointer-events-none absolute inset-0 z-40 overflow-clip" aria-hidden="true">
+      <div ref={shell} className="left-0 top-0 will-change-transform" style={{ position: "absolute", width: box, height: box, visibility: "hidden" }}>
+        <div ref={float} className="h-full w-full">
+          <Canvas
+            orthographic
+            frameloop="demand"
+            dpr={[1, 2]}
+            resize={{ scroll: false }}
+            gl={{ alpha: true, antialias: true, toneMapping: THREE.NeutralToneMapping }}
+            camera={{ position: [0, 0, 600], zoom: 1, near: 1, far: 1600 }}
+            style={{ pointerEvents: "none" }}
+          >
+            <Studio />
+            <Pilot shell={shell} float={float} box={box} />
+          </Canvas>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export default RocketFlight;

@@ -29,7 +29,7 @@ const QuizToy = () => {
                     aria-disabled={shown}
                     animate={shown && mine && !right ? { x: [0, -7, 7, -4, 4, 0] } : { x: 0 }}
                     transition={{ duration: 0.4 }}
-                    className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-[10px] px-4 text-left font-medium transition-colors ${shown && right ? "bg-gold text-ink" : shown && mine ? "bg-[#B9251C] text-white" : shown ? "bg-ink/40 text-white/70" : "bg-ink/60 hover:bg-ink"}`}
+                    className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-[6px] px-4 text-left font-medium transition-colors ${shown && right ? "bg-gold text-ink" : shown && mine ? "bg-[#B9251C] text-white" : shown ? "bg-black/25 text-white/70" : "bg-black/40 hover:bg-black/70"}`}
                   >
                     {o}
                     {shown && right && <Check size={18} className="shrink-0" aria-label="Correct" />}

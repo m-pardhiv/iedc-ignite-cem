@@ -4,8 +4,8 @@
  *
  *  - Change a time:        edit `schedule`. Times are 24-hour, "HH:MM".
  *  - Change an event:      edit `festEvents`.
- *  - Registration forms:   Google Forms. The admin sets the links on the page in desk.ts.
- *  - Add fest photos:      drop image files into /images/fest.
+ *  - Registration forms:   Google Forms. The admin sets the links on the admin page.
+ *  - Add fest photos:      on the admin page, under Galleries.
  */
 
 export type EmblemName = "bolt" | "star" | "target" | "cup" | "bulb" | "rocket";
@@ -151,9 +151,6 @@ export const ladderGames = [
 ];
 /** First of 20 teams takes the full points, and each place below loses a twentieth. */
 export const ladderPoints = (max: number, rank: number) => (max * (21 - rank)) / 20;
-
-const festGlob = import.meta.glob("../../images/fest/*.{jpeg,jpg,png,webp}", { eager: true, import: "default" });
-export const festPhotos = Object.values(festGlob) as string[];
 
 /* ── Dates ─────────────────────────────────────────────────── */
 

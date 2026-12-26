@@ -42,7 +42,7 @@ const VoiceToy = () => {
         const drift = hum * Math.exp(-((u - at) ** 2) * 34) * (0.7 + 0.3 * Math.sin(t * 7 + i * 1.7));
         loud[i] += (Math.min(1, idle + swell + drift) - loud[i]) * (reduced ? 1 : 0.22);
         const tall = Math.max(bar, loud[i] * h * 0.92);
-        g.fillStyle = loud[i] > 0.5 ? "#FF7A2F" : loud[i] > 0.27 ? "#FFB347" : "#5F98A6";
+        g.fillStyle = loud[i] > 0.5 ? "#FF7A2F" : loud[i] > 0.27 ? "#FFB347" : "#7f8d89";
         g.beginPath();
         g.roundRect(i * gap + (gap - bar) / 2, (h - tall) / 2, bar, tall, bar / 2);
         g.fill();

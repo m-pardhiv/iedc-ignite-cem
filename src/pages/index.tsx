@@ -2,7 +2,7 @@
 import { lazy, Suspense } from 'react';
 import Header from '@/components/Header';
 import Landing from '@/components/landing/Landing';
-import Journey from '@/components/journey/Journey';
+import Intro from '@/components/intro/Intro';
 import HomeGallery from '@/components/gallery/HomeGallery';
 import { usePageScroll } from '@/lib/scroll';
 import Events from '@/components/Events';
@@ -18,12 +18,12 @@ const Index = () => {
   const fly = useFlight();
 
   return (
-    <div className="min-h-screen">
+    <div className="relative min-h-screen">
       <Header />
       <Landing />
-      <Journey />
+      <Intro />
       <Events />
-      <HomeGallery id="gallery" title="Straight from our events" />
+      <HomeGallery id="gallery" title="*Sparks* We Captured" />
       <Team />
       <Contact />
       <Footer />

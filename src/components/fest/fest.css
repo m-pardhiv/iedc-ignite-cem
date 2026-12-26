@@ -15,13 +15,13 @@
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-body { font-family: "Archivo", system-ui, sans-serif; background: var(--mist); color: var(--ink); }
+@font-face { font-family: "Figtree"; src: url("/fonts/figtree.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+body { font-family: "Figtree", system-ui, sans-serif; background: var(--mist); color: var(--ink); }
 /* Scoped to body so it outranks the Tailwind reset. */
 body :is(h1, h2, h3, h4, .display) {
-  font-family: "Archivo", system-ui, sans-serif;
-  font-stretch: 120%;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-family: "Figtree", system-ui, sans-serif;
+  font-weight: 750;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 ::selection { background: var(--flame); color: var(--ink); }
@@ -61,17 +61,14 @@ body :is(h1, h2, h3, h4, .display) {
   --edges: linear-gradient(var(--ink), rgb(6 33 42 / 0) 11rem, rgb(6 33 42 / 0) calc(100% - 11rem), var(--ink));
   background: var(--edges), radial-gradient(56rem 34rem at var(--gx, 50%) var(--gy, 40%), rgb(38 112 130 / .62), rgb(20 74 90 / .32) 48%, transparent) var(--ink);
 }
-/* The fuse runs for several screens, so it gets a pool of light beside each event. */
-.stage-bg.fuse-bg {
-  --lit: rgb(38 112 130 / .5), rgb(20 74 90 / .26) 48%, transparent;
-  background:
-    var(--edges),
-    radial-gradient(46rem 36rem at 80% 11%, var(--lit)), radial-gradient(46rem 36rem at 20% 29%, var(--lit)),
-    radial-gradient(46rem 36rem at 80% 47%, var(--lit)), radial-gradient(46rem 36rem at 20% 64%, var(--lit)),
-    radial-gradient(46rem 36rem at 78% 80%, var(--lit)), radial-gradient(40rem 26rem at 50% 95%, var(--lit)) var(--ink);
+/* The home gallery's photos fade out before they reach the game and the camera beside them. */
+@media (min-width: 1280px) {
+  .photo-wings { overflow-x: clip; -webkit-mask: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent); mask: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent); }
 }
 .section { padding-block: clamp(4.5rem, 9vw, 7.5rem); }
 .title { font-size: clamp(1.75rem, 3.1vw, 2.5rem); line-height: 1.12; }
+/* Headings in lava or cut stone need a little more size to show the rock. */
+.title-lava { font-size: clamp(min(2.2rem, 7.2vw), 3.4vw, 2.9rem); }
 .lede { font-size: 1.0625rem; line-height: 1.65; }
 
 .btn {
@@ -99,6 +96,11 @@ body :is(h1, h2, h3, h4, .display) {
 .btn-line-dark { box-shadow: inset 0 0 0 1px rgb(6 33 42 / 0.25); color: var(--ink); }
 .btn-line-dark:hover { background: rgb(6 33 42 / 0.07); }
 
+/* A panel with two corners cut off, like the team's portraits. */
+.cut-panel { --cut: 26px; background: #0b303c; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+/* The list a select opens is drawn by the system, on white unless told otherwise. */
+.field option { background: #0b303c; color: #fff; }
+
 /* ── Striker and match ─────────────────────────────────────── */
 .striker {
   background-color: #041920;
@@ -122,36 +124,7 @@ body :is(h1, h2, h3, h4, .display) {
   100% { transform: none; }
 }
 
-/* ── Matchboxes, built from real faces in CSS 3D ───────────── */
-.box3d { perspective: 1100px; }
-.box3d-body {
-  --d: 46px;
-  position: relative;
-  width: 100%;
-  aspect-ratio: 5 / 6;
-  transform-style: preserve-3d;
-  transform: rotateX(calc(-7deg + var(--ry, 0) * -1deg)) rotateY(calc(-22deg + var(--rx, 0) * 1deg));
-  transition: transform 0.7s var(--ease);
-}
-.box3d-body > * { position: absolute; backface-visibility: hidden; }
-.box3d-front { inset: 0; transform: translateZ(calc(var(--d) / 2)); border-radius: 3px; overflow: hidden; }
-.box3d-side { top: 0; bottom: 0; right: 0; width: var(--d); transform: translateX(50%) rotateY(90deg); }
-.box3d-top { left: 0; right: 0; top: 0; height: var(--d); transform: translateY(-50%) rotateX(90deg); background: #02141a; }
-.box3d-back { inset: 0; transform: translateZ(calc(var(--d) / -2)) rotateY(180deg); }
-.box3d-drawer {
-  left: 5%; right: 5%; top: 3%; height: 60%;
-  transform: translateY(var(--slide, 0%));
-  transition: transform 0.7s var(--ease);
-  backface-visibility: visible;
-  background: linear-gradient(#e9dcc2, #cdb98f);
-  border-radius: 2px;
-}
-.box3d:is(:hover, :focus-visible, .is-open) { --slide: -34%; }
-
-/* ── Fuse, sliders ─────────────────────────────────────────── */
-.fuse-spark { animation: fuse-spark 0.32s steps(3) infinite; }
-@keyframes fuse-spark { from { transform: rotate(0) scale(0.8); } 50% { transform: rotate(24deg) scale(1.25); } to { transform: rotate(45deg) scale(0.9); } }
-
+/* ── Sliders ─────────────────────────────────────────────── */
 .slider {
   --fill: 50%;
   display: block;
@@ -170,12 +143,6 @@ body :is(h1, h2, h3, h4, .display) {
 .event-strip { flex-basis: 0; transition: flex-grow 0.8s var(--ease); }
 /* Six strips share 15 parts (10 + 5) of the row, less its gaps. */
 .event-strip-open { width: min(calc((100vw - 98px) * 0.6667), 681px); }
-
-/* ── Team ──────────────────────────────────────────────────── */
-.people img { transition: filter 0.45s var(--ease); }
-@media (hover: hover) {
-  .people:has(figure:hover) figure:not(:hover) img { filter: brightness(0.6); }
-}
 
 /* ── Overlays ──────────────────────────────────────────────── */
 .overlay-fade { animation: overlay-fade 0.25s ease-out; }
@@ -196,7 +163,7 @@ body :is(h1, h2, h3, h4, .display) {
 .field::placeholder { color: rgb(255 255 255 / 0.55); }
 .field option { color: var(--ink); }
 
-/* Light inputs, for the coordinators' pages. */
+/* Light inputs, for the admin page. */
 .input {
   width: 100%;
   min-height: 44px;
@@ -211,7 +178,23 @@ body :is(h1, h2, h3, h4, .display) {
 .input::placeholder { color: rgb(6 33 42 / 0.58); }
 .input[aria-invalid="true"] { border-color: #a81e16; }
 
+/* ── Phones ────────────────────────────────────────────────────
+   Everything is set in rem, so one number makes the whole site smaller here.
+   Wider screens never see any of this. */
+@media (max-width: 767px) {
+  html { font-size: 80%; }
+  .section { padding-block: 4rem; }
+  .btn { min-height: 40px; padding-inline: 1.1rem; }
+  /* The smallest sizes stop shrinking while they can still be read. */
+  .text-xs { font-size: 0.875rem; }
+  .text-sm { font-size: 0.94rem; }
+  /* Below 16px, an iPhone zooms the page in when you tap a field. */
+  .field, .input { font-size: 16px; padding-block: 0.5rem; }
+  .glass-bar { height: 46px; border-radius: 23px; }
+  .glass-logo { width: 32px; height: 32px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .fuse-spark, .match-flame, .match-nudge, .header-knock, .overlay-fade, .dialog-slide { animation: none !important; }
-  .box3d-body, .box3d-drawer, .event-strip, .btn { transition: none; }
+  .match-flame, .match-nudge, .header-knock, .overlay-fade, .dialog-slide { animation: none !important; }
+  .event-strip, .btn { transition: none; }
 }

@@ -1,0 +1,4 @@
+/* The admin panel keeps its own typeface. Loaded only when the panel is opened. */
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap");
+[data-desk] body { font-family: "Archivo", system-ui, sans-serif; }
+[data-desk] body :is(h1, h2, h3, h4, .display) { font-family: "Archivo", system-ui, sans-serif; font-stretch: 120%; font-weight: 650; letter-spacing: -0.02em; }

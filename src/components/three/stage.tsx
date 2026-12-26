@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
-import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { gsap } from "gsap";
 import { IGNO_MOVES, type IgnoRig } from "./ignoRig";
@@ -7,23 +7,58 @@ import Studio from "./Studio";
 
 export const INK = "#06212A";
 
+/**
+ * Gets a scene ready while it is still out of sight: its shaders are built in the background,
+ * then one frame is drawn in a quiet moment. Otherwise the page stops dead the first time you
+ * scroll to it. Put it last in the canvas.
+ *
+ * With `onReady`, it always goes first, even if the scene is already in view. Keep the canvas still until then.
+ */
+export const Warm = ({ active, onReady }: { active: boolean; onReady?: () => void }) => {
+  const { gl, scene, camera, advance } = useThree();
+  const started = useRef(active);
+  started.current ||= active;
+  useEffect(() => {
+    const skip = () => started.current && !onReady;
+    if (skip()) return;
+    let gone = false, timer = 0, scrolled = -1e4;
+    const onScroll = () => { scrolled = performance.now(); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const draw = () => {
+      if (gone || skip()) return;
+      if (!started.current && performance.now() - scrolled < 300) timer = window.setTimeout(draw, 200);
+      else {
+        advance(performance.now(), false);
+        onReady?.();
+      }
+    };
+    void gl.compileAsync(scene, camera).then(draw, () => undefined);
+    return () => { gone = true; window.clearTimeout(timer); window.removeEventListener("scroll", onScroll); };
+  }, [gl, scene, camera, advance, onReady]);
+  return null;
+};
+
 /** Shared canvas: same lighting, colour handling and fade-in for both Igno scenes. */
 export const StageCanvas = ({ active, children }: { active: boolean; children: ReactNode }) => {
+  // The first frame waits until the materials are built. Drawing straight away would freeze the page while it builds them.
   const [ready, setReady] = useState(false);
+  const start = useCallback(() => setReady(true), []);
   return (
     <Canvas
       shadows="soft"
-      dpr={[1, 1.75]}
-      frameloop={active ? "always" : "never"}
+      dpr={[1, innerWidth < 768 ? 1.5 : 1.75]}
+      // Measuring on every scroll would redraw the whole scene's React tree while the page moves.
+      resize={{ scroll: false }}
+      frameloop={active && ready ? "always" : "never"}
       gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, powerPreference: "high-performance" }}
       camera={{ fov: 30, near: 0.5, far: 120 }}
       style={{ touchAction: "pan-y", opacity: ready ? 1 : 0, transition: "opacity .6s" }}
-      onCreated={() => setReady(true)}
       aria-hidden="true"
     >
       <color attach="background" args={[INK]} />
       <Studio />
       {children}
+      <Warm active={active} onReady={start} />
     </Canvas>
   );
 };
@@ -71,15 +106,15 @@ export function useHandling(rig: IgnoRig, settled: MutableRefObject<boolean>) {
 }
 
 /** Drifting embers, plus the burst when Igno lands. */
-export const Embers = ({ burst }: { burst: { v: number } }) => {
+export const Embers = ({ burst, count = 26 }: { burst?: { v: number }; count?: number }) => {
   const ref = useRef<THREE.InstancedMesh>(null);
-  const N = 70, AMBIENT = 26;
-  const seeds = useMemo(() => Array.from({ length: N }, () => ({ a: Math.random() * 6.28, r: Math.random(), s: Math.random(), h: Math.random() })), []);
+  const N = burst ? count + 44 : count;
+  const seeds = useMemo(() => Array.from({ length: N }, () => ({ a: Math.random() * 6.28, r: Math.random(), s: Math.random(), h: Math.random() })), [N]);
   const o = useMemo(() => new THREE.Object3D(), []);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     seeds.forEach((s, i) => {
-      if (i < AMBIENT) {
+      if (i < count || !burst) {
         const k = (t * (0.035 + s.s * 0.05) + s.h) % 1;
         o.position.set(Math.cos(s.a) * (3 + s.r * 9) + Math.sin(t * 0.6 + s.a) * 0.4, k * 9 - 0.5, Math.sin(s.a) * 5 - 2);
         o.scale.setScalar(Math.sin(k * Math.PI) * (0.035 + s.s * 0.05));
