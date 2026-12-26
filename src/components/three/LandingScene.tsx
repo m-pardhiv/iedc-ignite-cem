@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from "react";
 import { useFrame, useLoader, useThree, type ThreeEvent } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import { useReducedMotion } from "framer-motion";
@@ -196,6 +196,8 @@ const RunwayLights = ({ runner }: { runner: { z: number } }) => {
 // How far the cracks may run before they would hang off the table.
 const LIMITS = { x: 8.8, zMin: -3.35, zMax: 3.4 }, PORTRAIT_LIMITS = { x: 4.2, zMin: -3.5, zMax: 5.3 };
 const FAR = 25.5, CLOSE = 15, WARM_UP = 12;
+/** How wide the letters may be on a phone: nearly the whole screen, with the camera at z. */
+const phoneLetters = (aspect: number, z: number) => THREE.MathUtils.clamp(1.86 * Math.tan(THREE.MathUtils.degToRad(15)) * aspect * (z - 3.95), 6.3, 7.6);
 
 /**
  * Igno's entrance: he sprints at the screen, ignites and takes off over the
@@ -247,6 +249,8 @@ const Show = ({ words, intro, handle, onImpact, onSettled, onBulb, bulbLabel, co
     /** As close as the camera can be with all the letters in view. */
     hold: 0.7 }), []);
   const letters = words.join("").length;
+  /** How far back the camera stands. Everything placed by the screen's edge goes by this. */
+  const [distance, setDistance] = useState(FAR);
 
   // Framing: the group sits mid-frame with clear air all round it.
   useLayoutEffect(() => {
@@ -256,7 +260,8 @@ const Show = ({ words, intro, handle, onImpact, onSettled, onBulb, bulbLabel, co
     const fit = (width: number) => width / (2 * Math.tan(THREE.MathUtils.degToRad(15)) * aspect);
     if (portrait) {
       // Fit head to table edge (about 9 units) between the header and the words.
-      const top = 76, room = Math.max(180, size.height - top - (copy.current?.offsetHeight ?? 330));
+      // The words may start a little way up the front of the table.
+      const top = 76, room = Math.max(180, size.height - top - (copy.current?.offsetHeight ?? 364) + 34);
       const view = Math.max((9 * size.height) / room, 8.2 / aspect);
       base.pos.set(0, 6.4, view / (2 * Math.tan(THREE.MathUtils.degToRad(15))));
       base.look.set(0, 2.1 - (0.5 - (top + room / 2) / size.height) * view, 0);
@@ -264,8 +269,9 @@ const Show = ({ words, intro, handle, onImpact, onSettled, onBulb, bulbLabel, co
       base.pos.set(0, 4.9, Math.max(FAR, fit(22.5)));
       base.look.set(0, 0.95, 0);
     }
+    setDistance(base.pos.z);
     base.near.set(0, 1.7, Math.max(CLOSE, fit(5.6)));
-    const [half, front] = portrait ? [3.45, 3.95] : [9, 0.6];
+    const [half, front] = portrait ? [phoneLetters(aspect, base.pos.z) / 2 + 0.3, 3.95] : [9, 0.6];
     base.hold = THREE.MathUtils.clamp((base.pos.z - front - half / (Math.tan(THREE.MathUtils.degToRad(15)) * aspect)) / (base.pos.z - base.near.z), 0, 1);
     // Aimed so the landing hits in the clear space above the words.
     const seen = 2 * base.near.z * Math.tan(THREE.MathUtils.degToRad(15));
@@ -417,9 +423,18 @@ const Show = ({ words, intro, handle, onImpact, onSettled, onBulb, bulbLabel, co
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rig, intro, letters]);
 
+  // Measured when it changes. Asking for it in every frame would make the browser lay the page out each time.
+  const labelHalf = useRef(0);
+  useEffect(() => {
+    const el = bulbLabel.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => { labelHalf.current = el.offsetWidth / 2 + 12; });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [bulbLabel]);
+
   const press = useHandling(rig, settled);
   const edge = useEdge();
-  const distance = base.pos.z || FAR;
   const at = useMemo(() => new THREE.Vector3(), []);
   const drift = useRef(new THREE.Vector2());
   const pointer = usePointer();
@@ -448,11 +463,12 @@ const Show = ({ words, intro, handle, onImpact, onSettled, onBulb, bulbLabel, co
     lava.uFront.value = fx.front.v;
     lava.uHeat.value = 0.62 + fx.kindle.v * 1.5 + fx.flash.v * 0.8;
     if (flash.current) flash.current.intensity = fx.flash.v * 220 + (fx.heat.v + fx.kindle.v) * 5;
-    if (bulbLabel.current) {
+    if (bulbLabel.current && labelHalf.current) {
       at.copy(anchor).project(camera);
-      const half = bulbLabel.current.offsetWidth / 2 + 12;
+      const half = labelHalf.current;
       const x = THREE.MathUtils.clamp((at.x * 0.5 + 0.5) * size.width, half, size.width - half);
       bulbLabel.current.style.transform = `translate(${x.toFixed(1)}px, ${((0.5 - at.y * 0.5) * size.height).toFixed(1)}px) translateX(-50%)`;
+      bulbLabel.current.style.visibility = "visible";
     }
     if (ring.current) {
       ring.current.scale.setScalar(0.6 + wave.v * 11);
@@ -485,7 +501,7 @@ const Show = ({ words, intro, handle, onImpact, onSettled, onBulb, bulbLabel, co
           <meshBasicMaterial color="#FFB347" transparent toneMapped={false} depthWrite={false} />
         </mesh>
       {portrait ? (
-        <Word text={all} first={0} {...lettering} maxWidth={6.3} maxHeight={1.3} anchor="center" position={[0, 0, 3.7]} />
+        <Word text={all} first={0} {...lettering} maxWidth={phoneLetters(size.width / size.height, distance)} maxHeight={1.5} anchor="center" position={[0, 0, 3.7]} />
       ) : (
         <>
           <Word text={right ? left : ""} match={right || undefined} first={0} {...lettering} maxWidth={5.8} maxHeight={1.75} anchor="right" position={[-2.75, 0, 0.3]} />

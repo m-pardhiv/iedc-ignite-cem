@@ -1,7 +1,7 @@
 import { useRef, type PointerEvent } from "react";
 import { ArrowUp, Instagram, Mail, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
-import logo from "@/assets/images/logo.png";
+import logo from "@/assets/images/logo.webp";
 import bed from "@/assets/rocks/bed.webp";
 import bedHot from "@/assets/rocks/bed-hot.webp";
 import StoneText from "@/components/lava/StoneText";

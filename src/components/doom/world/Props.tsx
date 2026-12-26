@@ -37,14 +37,13 @@ export const Chain = ({ length, size = 1 }: { length: number; size?: number }) =
 
 /** Something heavy that hangs, and swings when pushed. Its pivot is the origin. */
 const Swing = ({ seed, push, children }: { seed: number; push: { v: number }; children: ReactNode }) => {
-  const ref = useRef<THREE.Group>(null), { calm, jolt } = useSpace(), s = useMemo(() => ({ a: 0, v: 0, felt: 0, knock: 0 }), []);
+  const ref = useRef<THREE.Group>(null), { calm } = useSpace(), s = useMemo(() => ({ a: 0, v: 0, felt: 0 }), []);
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.04);
-    if (s.felt !== push.v) { s.felt = push.v; s.v += (s.a > 0 ? -1 : 1) * 0.38; }
-    if (s.knock !== jolt.v) { s.knock = jolt.v; if (!calm) s.v += seed % 2 ? 0.16 : -0.16; }
-    s.v += (-s.a * 4.2 - s.v * 0.55) * dt;
+    if (s.felt !== push.v) { s.felt = push.v; s.v += (s.a > 0 ? -1 : 1) * 0.3; }
+    s.v += (-s.a * 4.2 - s.v * 1.1) * dt;
     s.a += s.v * dt;
-    ref.current!.rotation.set(calm ? 0 : Math.sin(clock.elapsedTime * 0.6 + seed) * 0.03, 0, s.a + (calm ? 0 : Math.sin(clock.elapsedTime * 0.8 + seed * 2) * 0.035));
+    ref.current!.rotation.z = s.a + (calm ? 0 : Math.sin(clock.elapsedTime * 0.5 + seed * 2) * 0.006);
   });
   return <group ref={ref}>{children}</group>;
 };
@@ -158,17 +157,16 @@ export const Lantern = ({ seed, chain }: { seed: number; chain: number }) => {
 /** A bronze bell. Press it and rings of sound go out. */
 export const Bell = ({ chain }: { chain: number }) => {
   const { bronze: gold, dark } = forge(), push = useMemo(() => ({ v: 0 }), []), waves = useMemo(() => [{ v: 1 }, { v: 1 }, { v: 1 }], []);
-  const rings = useRef<(THREE.Mesh | null)[]>([]), tongue = useRef<THREE.Mesh>(null);
+  const rings = useRef<(THREE.Mesh | null)[]>([]);
   const shape = useMemo(() => new THREE.LatheGeometry([[0.001, 0.62], [0.16, 0.61], [0.3, 0.52], [0.36, 0.34], [0.38, 0.05], [0.44, -0.24], [0.58, -0.46], [0.66, -0.52], [0.66, -0.58], [0.58, -0.58], [0.42, -0.3]].map(([x, y]) => new THREE.Vector2(x, y)), 40), []);
   const act = () => { push.v++; waves.forEach((w, i) => gsap.fromTo(w, { v: 0 }, { v: 1, duration: 1.5, delay: i * 0.22, ease: "power2.out" })); };
-  useFrame(({ clock }) => {
+  useFrame(() => {
     waves.forEach((w, i) => {
       const m = rings.current[i]!;
       m.visible = w.v < 1 && w.v > 0;
       m.scale.setScalar(0.6 + w.v * 2.8);
       (m.material as THREE.MeshBasicMaterial).opacity = (1 - w.v) * 0.7;
     });
-    tongue.current!.rotation.z = Math.sin(clock.elapsedTime * 3) * 0.12;
   });
   return (
     <Swing seed={4} push={push}>
@@ -177,7 +175,7 @@ export const Bell = ({ chain }: { chain: number }) => {
         <mesh visible={false} {...pressable(act)}><sphereGeometry args={[0.85, 8, 6]} /></mesh>
         <mesh geometry={shape} material={gold} raycast={none} />
         {[0.42, -0.2].map((y, i) => <mesh key={y} material={dark} position-y={y} rotation-x={Math.PI / 2} raycast={none}><torusGeometry args={[i ? 0.45 : 0.36, 0.022, 8, 40]} /></mesh>)}
-        <mesh ref={tongue} material={dark} position-y={-0.62} raycast={none}><sphereGeometry args={[0.13, 14, 10]} /></mesh>
+        <mesh material={dark} position-y={-0.62} raycast={none}><sphereGeometry args={[0.13, 14, 10]} /></mesh>
         {waves.map((_, i) => <mesh key={i} ref={(el) => (rings.current[i] = el)} visible={false} raycast={none}><torusGeometry args={[1, 0.012, 6, 64]} /><meshBasicMaterial color="#ffb347" transparent depthWrite={false} toneMapped={false} /></mesh>)}
       </group>
     </Swing>
@@ -217,8 +215,8 @@ export const Clockwork = ({ side }: { side: 1 | -1 }) => {
   const refs = useRef<(THREE.Mesh | null)[]>([]), push = useMemo(() => ({ v: 0 }), []);
   useFrame(() => {
     const now = Date.now() / 1000, whole = Math.floor(now), part = now - whole;
-    // The tick: a quick step that overshoots a little and settles.
-    const k = Math.min(1, part / 0.32), tick = whole % 3600 + (calm ? 0 : 1 + 2.3 * (k - 1) ** 3 + 1.3 * (k - 1) ** 2) + push.v;
+    // The tick: a quick step, then still.
+    const k = Math.min(1, part / 0.32), tick = whole % 3600 + (calm ? 0 : 1 + (k - 1) ** 3) + push.v;
     wheels.forEach((w, i) => { refs.current[i]!.rotation.z = side * (w.way * (tick * Math.PI * 2) / w.teeth + w.off); });
   });
   return (
@@ -243,7 +241,7 @@ export const Watcher = ({ side, geo, mat, furnace }: { side: 1 | -1; geo: THREE.
     look.lerp(pointer, 1 - Math.exp(-dt * 4));
     furnace.value = 0.5 + (calm ? 0 : Math.sin(clock.elapsedTime * 1.7) * 0.18) + roar.v * 1.6;
     eyes.current.forEach((e, i) => e?.position.set((i ? 1 : -1) * EYE.x + look.x * 0.09, EYE.y - 0.01 + look.y * 0.035, 0.75));
-    body.current!.rotation.set(-look.y * 0.06, side * -0.34 + look.x * 0.1, Math.sin(clock.elapsedTime * 34) * roar.v * 0.03);
+    body.current!.rotation.set(-look.y * 0.02, side * -0.34 + look.x * 0.035, 0);
   });
   return (
     <group>
@@ -320,7 +318,7 @@ export const Lavafall = ({ length, width }: { length: number; width: number }) =
           void main(){
             float down = (1.0 - vUv.y) * uSize.y, x = (vUv.x - 0.5) * 2.0;
             float bend = sin(down * 0.55 + 1.0) * 0.07 + sin(down * 1.7) * 0.03;
-            float half_ = 0.27 + 0.05 * sin(down * 1.1 + 2.0) + 0.035 * sin(down * 4.3 - uTime * 2.2) + 0.02 * sin(down * 9.0 - uTime * 3.4);
+            float half_ = 0.27 + 0.05 * sin(down * 1.1 + 2.0) + 0.022 * sin(down * 4.3) + 0.012 * sin(down * 9.0);
             float off = abs(x - bend) - half_;
             float body = smoothstep(0.02, -0.02, off), glow = exp(-max(off, 0.0) * 6.5) * 0.36;
             // Streaks run down it. Where it has cooled there are dark flakes of crust.

@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { flight, STOPS } from "@/lib/flight";
 import { haloTexture, Rocket } from "./models";
+import { useDrawing, useSharpness } from "./pace";
 import Studio from "./Studio";
 
 /**
@@ -55,7 +56,7 @@ function chase(at: number, to: number, v: number, time: number, dt: number): [nu
 }
 
 const Pilot = ({ shell, float, box }: { shell: RefObject<HTMLDivElement>; float: RefObject<HTMLDivElement>; box: number }) => {
-  const invalidate = useThree((s) => s.invalidate);
+  const { start: wake, stop } = useDrawing({ small: true }), dpr = useThree((s) => s.viewport.dpr);
   const ref = useRef<THREE.Group>(null), body = useRef<THREE.Group>(null), sparks = useRef<THREE.InstancedMesh>(null);
   const thrust = useMemo(() => ({ v: -1.25 }), []);
   const map = useRef<Place[]>([]), read = useRef(0);
@@ -116,7 +117,7 @@ const Pilot = ({ shell, float, box }: { shell: RefObject<HTMLDivElement>; float:
     me.hop = 0;
     me.stop = stop;
     me.mode = "air";
-    invalidate();
+    wake();
   };
 
   useEffect(() => {
@@ -139,7 +140,7 @@ const Pilot = ({ shell, float, box }: { shell: RefObject<HTMLDivElement>; float:
       me.run = d * me.run < 0 ? d : me.run + d;
       if (Math.abs(me.run) > 24) choose(me.run > 0 ? 0.7 : 0.3);
     };
-    const remeasure = () => { measure(); invalidate(); };
+    const remeasure = () => { measure(); wake(); };
     // Fires as the page changes height, before it is painted, so it moves together with its pad.
     const ro = new ResizeObserver(remeasure);
     ro.observe(document.body);
@@ -148,10 +149,13 @@ const Pilot = ({ shell, float, box }: { shell: RefObject<HTMLDivElement>; float:
     choose(0.5);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", remeasure);
-    flight.hop = () => { if (me.mode === "rest" && !me.hop) { me.hop = 0.001; dust(); invalidate(); } };
+    flight.hop = () => { if (me.mode === "rest" && !me.hop) { me.hop = 0.001; dust(); wake(); } };
     return () => { ro.disconnect(); window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", remeasure); flight.hop = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A canvas is wiped when its size changes, even while the rocket rests.
+  useEffect(() => wake(), [dpr, wake]);
 
   useFrame((_, delta) => {
     const dt = clamp(delta, 0.001, 0.04), { o, c, hot, warm, dim } = tmp;
@@ -259,7 +263,7 @@ const Pilot = ({ shell, float, box }: { shell: RefObject<HTMLDivElement>; float:
 
     // Standing still with nothing left to burn: stop drawing until it is needed again.
     const asleep = me.mode === "away" || (me.mode === "rest" && !me.hop && !alive && thrust.v < -1.23 && Math.abs(turn) < 0.002);
-    if (!asleep) invalidate();
+    if (asleep) stop();
   });
 
   return (
@@ -279,7 +283,7 @@ const Pilot = ({ shell, float, box }: { shell: RefObject<HTMLDivElement>; float:
 const RocketFlight = () => {
   const shell = useRef<HTMLDivElement>(null), float = useRef<HTMLDivElement>(null);
   // Room for the rocket at its largest, its flame and a tail of sparks.
-  const box = useMemo(() => (innerWidth >= 1024 ? 460 : 220), []);
+  const box = useMemo(() => (innerWidth >= 1024 ? 460 : 220), []), dpr = useSharpness(2);
   return (
     // Clipped, so the canvas can stand near the page's edge without making it scroll sideways.
     <div className="pointer-events-none absolute inset-0 z-40 overflow-clip" aria-hidden="true">
@@ -287,8 +291,8 @@ const RocketFlight = () => {
         <div ref={float} className="h-full w-full">
           <Canvas
             orthographic
-            frameloop="demand"
-            dpr={[1, 2]}
+            frameloop="never"
+            dpr={dpr}
             resize={{ scroll: false }}
             gl={{ alpha: true, antialias: true, toneMapping: THREE.NeutralToneMapping }}
             camera={{ position: [0, 0, 600], zoom: 1, near: 1, far: 1600 }}

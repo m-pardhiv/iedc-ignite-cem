@@ -1,7 +1,11 @@
+import { useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 
 /** Softbox lighting shared by every scene. Rendered once, so it costs nothing per frame. */
-const Studio = () => (
+const Studio = () => {
+  // Reading back what the graphics card thought of each shader stops everything until it answers. Only useful while building the site.
+  useThree((s) => s.gl).debug.checkShaderErrors = import.meta.env.DEV;
+  return (
   <>
     <ambientLight intensity={0.7} color="#fff6ec" />
     <directionalLight
@@ -23,6 +27,7 @@ const Studio = () => (
       <Lightformer form="rect" intensity={2.4} position={[0, 6, -8]} scale={[14, 1.4, 1]} target={[0, 1, 0]} color="#ffb067" />
     </Environment>
   </>
-);
+  );
+};
 
 export default Studio;

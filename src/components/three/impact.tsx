@@ -102,7 +102,11 @@ export const Rubble = ({ open, burst, color }: { open: { v: number }; burst: { v
     return Array.from({ length: N }, (_, i) => ({ a: ((i + r() * 0.7) / (i < SLABS ? SLABS : N - SLABS)) * Math.PI * 2, r: r(), s: r(), h: r(), w: r() }));
   }, []);
   const o = useMemo(() => new THREE.Object3D(), []);
+  const was = useRef({ open: -1, burst: -1 });
   useFrame(() => {
+    // Nothing has moved since the last frame, which is nearly always.
+    if (was.current.open === open.v && was.current.burst === burst.v) return;
+    Object.assign(was.current, { open: open.v, burst: burst.v });
     seeds.forEach((s, i) => {
       if (i < SLABS) {
         const k = Math.min(1, open.v * 2.4), d = 1.7 + s.r * 0.6;
@@ -223,6 +227,10 @@ export const Trail = ({ actor, fire }: { actor: MutableRefObject<THREE.Object3D 
       s.last.copy(at);
       s.was = true;
     } else s.was = false;
+    // Nothing is burning: there is nothing to work out or to draw.
+    const burning = s.was || bits.some((b) => b.age < LIFE);
+    ref.current!.visible = burning;
+    if (!burning) return;
     bits.forEach((b, i) => {
       b.age += dt;
       const k = b.age / LIFE;

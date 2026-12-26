@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { gate } from "@/components/doom/gate";
+import { hold } from "@/lib/hold";
 import ironUrl from "@/assets/doom/iron.webp";
 import maskUrl from "@/assets/doom/mask.webp";
 import holesUrl from "@/assets/doom/mask-holes.webp";
@@ -19,7 +20,7 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 /* When things happen, in seconds. */
-const CLOSE = 0.42, SHUT = 0.76, LONGEST = 3.6, SHOW = 0.3, THROUGH = 0.95;
+const CLOSE = 0.42, SHUT = 0.76, LONGEST = 9, SHOW = 0.3, THROUGH = 0.95;
 
 interface Branch { pts: Point[]; from: number; to: number; w: number }
 /** Fissures running out from where the match was struck. */
@@ -157,12 +158,13 @@ const Gate = ({ from, enter, done }: { from: Point; enter: () => void; done: () 
       }
 
       if (door && t >= CLOSE) {
+        hold.on = leave < 0;
         const k = clamp((t - CLOSE) / (SHUT - CLOSE)), closed = k * k * k, gap = (1 - closed) * (w / 2 + 40), after = Math.max(0, t - SHUT);
         if (k >= 1 && !shut) {
           shut = true;
           for (let i = 0; i < 110; i++) { const s = Math.random() < 0.5 ? -1 : 1; sparks.push({ x: w / 2, y: Math.random() * h, vx: s * (60 + Math.random() * 620), vy: -260 + Math.random() * 380, life: 0.5 + Math.random() * 0.8, r: 0.8 + Math.random() * 1.8 }); }
         }
-        const knock = shut ? Math.exp(-after * 9) * 15 : 0;
+        const knock = shut ? Math.exp(-after * 9) * 7 : 0;
         const glow = smooth(0.12, 0.5, after) * (0.84 + 0.16 * Math.sin(t * 5));
 
         if (leave < 0) {
@@ -222,7 +224,7 @@ const Gate = ({ from, enter, done }: { from: Point; enter: () => void; done: () 
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); off(); if (!opened) gate.open(); };
+    return () => { cancelAnimationFrame(raf); off(); hold.on = false; if (!opened) gate.open(); };
     // It runs once, from start to end.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -245,6 +247,9 @@ export const StrikeProvider = ({ children }: { children: ReactNode }) => {
   const strike = useCallback((from: Point) => {
     if (reduced) { navigate("/fest"); return; }
     loadArt();
+    // On its way before the gate has even shut.
+    void import("@/pages/FestPage").catch(() => undefined);
+    void import("@/components/doom/world/DoomWorld").catch(() => undefined);
     setOrigin((now) => now ?? from);
   }, [navigate, reduced]);
   const enter = useCallback(() => navigate("/fest"), [navigate]);

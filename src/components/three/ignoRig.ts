@@ -16,7 +16,7 @@ export const IGNO_MOVES: IgnoMove[] = ["hop", "spin", "dizzy", "flip", "wave"];
 /** Glossy bead, for the eyes. */
 const bead = (color: string, size: [number, number, number], at: [number, number, number] = [0, 0, 0]) => {
   const m = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 40, 28),
+    new THREE.SphereGeometry(1, 32, 20),
     new THREE.MeshPhysicalMaterial({ color, roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.15, emissive: color, emissiveIntensity: 0.22 })
   );
   m.scale.set(...size);

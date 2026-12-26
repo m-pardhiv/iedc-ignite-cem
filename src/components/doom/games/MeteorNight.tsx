@@ -87,7 +87,7 @@ const MeteorNight = () => {
       ctx.save();
       ctx.clearRect(0, 0, w, h);
       g.shake *= Math.exp(-dt * 6);
-      ctx.translate(Math.sin(t * 60) * g.shake * 9, Math.cos(t * 53) * g.shake * 9);
+      ctx.translate(Math.sin(t * 60) * g.shake * 2.5, Math.cos(t * 53) * g.shake * 2.5);
 
       // Glow on the horizon, then the town in front of it.
       const base = ground(), sky = ctx.createLinearGradient(0, base - h * 0.5, 0, base);
@@ -156,7 +156,7 @@ const MeteorNight = () => {
       // Igno on his rock, and the fire leaving his hand.
       const from = hand(), tall = Math.min(170, h * 0.38);
       if (igno.complete && igno.naturalWidth) {
-        const iw = (tall * igno.naturalWidth) / igno.naturalHeight, ix = from.x - iw * 0.86, iy = base - tall + 5 + Math.sin(t * 2) * 1.5;
+        const iw = (tall * igno.naturalWidth) / igno.naturalHeight, ix = from.x - iw * 0.86, iy = base - tall + 5;
         ctx.drawImage(igno, ix, iy, iw, tall);
       }
       ctx.globalCompositeOperation = "lighter";

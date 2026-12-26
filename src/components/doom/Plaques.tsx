@@ -11,11 +11,11 @@ const Plaque = ({ event, index, onOpen }: { event: FestEvent; index: number; onO
     el.classList.add("is-pushed");
   };
   return (
-    <div className="plaque-hang" style={{ animationDelay: `${-index * 1.7}s` }}>
+    <div>
       <div className="mx-auto flex w-[62%] justify-between" aria-hidden="true">
         {[0, 1].map((i) => <span key={i} className="links" style={{ height: [92, 58, 112, 66, 84][index] }} />)}
       </div>
-      <button ref={ref} type="button" onClick={() => { push(); onOpen(); }} onPointerEnter={(e) => e.pointerType === "mouse" && push()} onAnimationEnd={() => ref.current?.classList.remove("is-pushed")} className="plaque plate -mt-1 px-3 pb-5 pt-6 text-center">
+      <button ref={ref} type="button" onClick={() => { push(); onOpen(); }} onAnimationEnd={() => ref.current?.classList.remove("is-pushed")} className="plaque plate -mt-1 px-3 pb-5 pt-6 text-center">
         <span className="plaque-emblem relative mx-auto block h-[clamp(64px,7vw,96px)] w-[clamp(64px,7vw,96px)]">
           <Emblem name={event.emblem} colors={["#7f8d89", "#4b5855", "#10181a"]} className="cold absolute inset-0 h-full w-full" />
           <Emblem name={event.emblem} colors={["#ff7a2f", "#ffc46a", "#2a0d05"]} className="hot absolute inset-0 h-full w-full" />

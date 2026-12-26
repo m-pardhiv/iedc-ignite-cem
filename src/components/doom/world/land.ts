@@ -11,16 +11,15 @@ const rough = (x: number, z: number) => noise(x, z) * 0.6 + noise(x * 2.3 + 7, z
 
 /** A sheet of rock through a grid of points, in facets. */
 function sheet(cols: number, rows: number, at: (c: number, r: number) => [number, number, number], crack: number, turn = 0) {
-  const pts = Array.from({ length: rows + 1 }, (_, r) => Array.from({ length: cols + 1 }, (_, c) => at(c, r)));
-  const pos: number[] = [];
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const [a, b, d, e] = [pts[r][c], pts[r][c + 1], pts[r + 1][c], pts[r + 1][c + 1]];
-    if ((r + c) % 2) pos.push(...a, ...d, ...b, ...b, ...d, ...e);
-    else pos.push(...a, ...d, ...e, ...a, ...e, ...b);
+  const pts: [number, number, number][] = [], w = cols + 1, pos = new Float32Array(rows * cols * 18);
+  for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) pts.push(at(c, r));
+  for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const a = r * w + c, b = a + 1, d = a + w, e = d + 1;
+    for (const n of (r + c) % 2 ? [a, d, b, b, d, e] : [a, d, e, a, e, b]) { pos.set(pts[n], i); i += 3; }
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
   layCracks(g, crack);
   // Turned, so that the pattern never repeats along a level line.
   const uv = g.attributes.aCrack as THREE.BufferAttribute, [cos, sin] = [Math.cos(turn), Math.sin(turn)];
@@ -28,6 +27,19 @@ function sheet(cols: number, rows: number, at: (c: number, r: number) => [number
   g.computeBoundingSphere();
   return g;
 }
+
+const kept = new Map<string, { key: string; geo: THREE.BufferGeometry }>();
+/** The last shape made under this name, as long as it would come out the same. Building them is slow on a phone. */
+export function keep(name: string, make: () => THREE.BufferGeometry, ...from: number[]) {
+  const key = from.map((n) => n.toFixed(3)).join(), old = kept.get(name);
+  if (old?.key === key) return old.geo;
+  old?.geo.dispose();
+  const geo = make();
+  kept.set(name, { key, geo });
+  return geo;
+}
+/** Lets go of what the graphics card holds of them. The shapes themselves stay for the next visit. */
+export const release = () => kept.forEach(({ geo }) => geo.dispose());
 
 /** How far the crust reaches down under Igno's feet. */
 export const CRUST = 3.6;

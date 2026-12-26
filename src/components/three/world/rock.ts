@@ -38,7 +38,7 @@ export function crackTexture() {
       let a = 9, b = 9;
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
         const [ox, oy] = points[((cy + j + CELLS) % CELLS) * CELLS + ((cx + i + CELLS) % CELLS)];
-        const d = Math.hypot(cx + i + ox - x, cy + j + oy - y);
+        const dx = cx + i + ox - x, dy = cy + j + oy - y, d = Math.sqrt(dx * dx + dy * dy);
         if (d < a) { b = a; a = d; } else if (d < b) b = d;
       }
       const mask = 0.5 + 0.25 * Math.sin(TAU * (u + 2 * v) + 1) + 0.25 * Math.sin(TAU * (2 * u - v) + 4);
@@ -94,20 +94,23 @@ export function lavaRock(lava: Lava, { color = "#0F3743", amount = 0.5, glow = 1
 
 /** Crack coordinates laid flat on whichever way each triangle faces. */
 export function layCracks(geo: THREE.BufferGeometry, scale: number) {
-  const pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
-  const [a, b, c, n] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  for (let i = 0; i < pos.count; i += 3) {
-    a.fromBufferAttribute(pos, i); b.fromBufferAttribute(pos, i + 1); c.fromBufferAttribute(pos, i + 2);
-    n.subVectors(c, b).cross(b.clone().sub(a).negate()).normalize();
-    const x = Math.abs(n.x), y = Math.abs(n.y), z = Math.abs(n.z);
-    [a, b, c].forEach((p, k) => {
-      const [u, v] = y >= x && y >= z ? [p.x, p.z] : x >= z ? [p.z, p.y] : [p.x, p.y];
-      uv[(i + k) * 2] = u * scale;
-      uv[(i + k) * 2 + 1] = v * scale;
-    });
+  // Written out in plain numbers. It runs over every triangle of the land while a page is opening.
+  const p = geo.attributes.position.array, normal = new Float32Array(p.length), uv = new Float32Array((p.length / 3) * 2);
+  for (let i = 0; i < p.length; i += 9) {
+    const cx = p[i + 6] - p[i + 3], cy = p[i + 7] - p[i + 4], cz = p[i + 8] - p[i + 5];
+    const ax = p[i] - p[i + 3], ay = p[i + 1] - p[i + 4], az = p[i + 2] - p[i + 5];
+    const nx = cy * az - cz * ay, ny = cz * ax - cx * az, nz = cx * ay - cy * ax, long = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+    const x = Math.abs(nx), y = Math.abs(ny), z = Math.abs(nz), flat = y >= x && y >= z;
+    const from = !flat && x >= z ? 2 : 0, to = flat ? 2 : 1;
+    for (let k = 0; k < 9; k += 3) {
+      normal[i + k] = nx / long; normal[i + k + 1] = ny / long; normal[i + k + 2] = nz / long;
+      const at = ((i + k) / 3) * 2;
+      uv[at] = p[i + k + from] * scale;
+      uv[at + 1] = p[i + k + to] * scale;
+    }
   }
   geo.setAttribute("aCrack", new THREE.BufferAttribute(uv, 2));
-  geo.computeVertexNormals();
+  geo.setAttribute("normal", new THREE.BufferAttribute(normal, 3));
   return geo;
 }
 

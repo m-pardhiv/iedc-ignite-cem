@@ -12,14 +12,18 @@ import LoadingIntro from "@/components/LoadingIntro";
 import CustomCursor from "@/components/CustomCursor";
 import { initLenis, destroyLenis } from "@/lib/lenis";
 import { canRender3D } from "@/lib/webgl";
-import Index from "./pages/index";
-import EventDetail from "./pages/EventDetail";
-import EventsPage from "./pages/EventsPage";
-import FestPage from "./pages/FestPage";
-import GalleryPage from "./pages/GalleryPage";
+import { onItsOwn } from "@/lib/onItsOwn";
 import { StrikeProvider } from "@/components/fest/StrikeTransition";
 import "@/components/fest/fest.css";
 import NotFound from "./pages/NotFound";
+
+// Each page is its own download. The one you came for is fetched while the bulb draws, and the rest once it is quiet.
+const Index = onItsOwn(() => import("./pages/index"));
+const FestPage = onItsOwn(() => import("./pages/FestPage"));
+const EventsPage = onItsOwn(() => import("./pages/EventsPage"));
+const EventDetail = onItsOwn(() => import("./pages/EventDetail"));
+const GalleryPage = onItsOwn(() => import("./pages/GalleryPage"));
+const pageFor = (path: string) => (path === "/fest" ? FestPage : path === "/gallery" ? GalleryPage : path === "/events" ? EventsPage : path.startsWith("/events/") ? EventDetail : Index);
 
 // Only the admin opens this, so visitors never download it.
 const Manage = lazy(() => import("./pages/Manage"));
@@ -60,7 +64,15 @@ const App = () => {
 
   // Fetch the landing stage while the bulb draws, so Igno's entrance follows without a gap
   useEffect(() => {
-    if (window.location.pathname === "/" && canRender3D()) void import("@/components/three/LandingScene").catch(() => undefined);
+    const path = window.location.pathname;
+    pageFor(path).fetch();
+    if (path === "/" && canRender3D()) void import("@/components/three/LandingScene").catch(() => undefined);
+    // Not while the entrance plays: reading a large script in would make it stutter.
+    const later = window.setTimeout(() => {
+      const quiet = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1));
+      [FestPage, EventsPage, EventDetail, GalleryPage, Index].forEach((page) => quiet(() => page.fetch()));
+    }, 11000);
+    return () => window.clearTimeout(later);
   }, []);
 
   // Initialize Lenis globally — once, never per-page

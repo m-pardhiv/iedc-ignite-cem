@@ -3,6 +3,8 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import * as THREE from "three";
 import { gsap } from "gsap";
 import { IGNO_MOVES, type IgnoRig } from "./ignoRig";
+import { hold } from "@/lib/hold";
+import { Draw, useDrawing, useSharpness } from "./pace";
 import Studio from "./Studio";
 
 export const INK = "#06212A";
@@ -15,7 +17,7 @@ export const INK = "#06212A";
  * With `onReady`, it always goes first, even if the scene is already in view. Keep the canvas still until then.
  */
 export const Warm = ({ active, onReady }: { active: boolean; onReady?: () => void }) => {
-  const { gl, scene, camera, advance } = useThree();
+  const { gl, scene, camera } = useThree(), { once } = useDrawing();
   const started = useRef(active);
   started.current ||= active;
   useEffect(() => {
@@ -26,15 +28,15 @@ export const Warm = ({ active, onReady }: { active: boolean; onReady?: () => voi
     window.addEventListener("scroll", onScroll, { passive: true });
     const draw = () => {
       if (gone || skip()) return;
-      if (!started.current && performance.now() - scrolled < 300) timer = window.setTimeout(draw, 200);
+      if (hold.on || (!started.current && performance.now() - scrolled < 300)) timer = window.setTimeout(draw, 200);
       else {
-        advance(performance.now(), false);
+        once();
         onReady?.();
       }
     };
     void gl.compileAsync(scene, camera).then(draw, () => undefined);
     return () => { gone = true; window.clearTimeout(timer); window.removeEventListener("scroll", onScroll); };
-  }, [gl, scene, camera, advance, onReady]);
+  }, [gl, scene, camera, once, onReady]);
   return null;
 };
 
@@ -43,13 +45,14 @@ export const StageCanvas = ({ active, children }: { active: boolean; children: R
   // The first frame waits until the materials are built. Drawing straight away would freeze the page while it builds them.
   const [ready, setReady] = useState(false);
   const start = useCallback(() => setReady(true), []);
+  const dpr = useSharpness(innerWidth < 768 ? 1.5 : 1.75, active);
   return (
     <Canvas
       shadows="soft"
-      dpr={[1, innerWidth < 768 ? 1.5 : 1.75]}
+      dpr={dpr}
       // Measuring on every scroll would redraw the whole scene's React tree while the page moves.
       resize={{ scroll: false }}
-      frameloop={active && ready ? "always" : "never"}
+      frameloop="never"
       gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, powerPreference: "high-performance" }}
       camera={{ fov: 30, near: 0.5, far: 120 }}
       style={{ touchAction: "pan-y", opacity: ready ? 1 : 0, transition: "opacity .6s" }}
@@ -59,6 +62,7 @@ export const StageCanvas = ({ active, children }: { active: boolean; children: R
       <Studio />
       {children}
       <Warm active={active} onReady={start} />
+      <Draw on={active && ready} />
     </Canvas>
   );
 };

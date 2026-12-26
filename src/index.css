@@ -240,3 +240,8 @@ html.lenis {
     opacity: 1 !important;
   }
 }
+
+/* Off the screen, see lib/rest. */
+:is([data-rest], [data-rest] *), :is([data-rest], [data-rest] *)::before, :is([data-rest], [data-rest] *)::after { animation-play-state: paused !important; }
+/* Even a paused animation keeps a layer of its own, so these start afresh when they are seen again. */
+[data-rest] :is(.poured, .fissure, .lava-body, .lava-hot) { animation: none !important; }

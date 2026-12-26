@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEv
 import { Menu, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useReducedMotion } from "framer-motion";
-import logoImg from "@/assets/images/logo.png";
+import logoImg from "@/assets/images/logo.webp";
 import GlassFilter, { canRefract, type GlassFilterHandle } from "@/components/glass/GlassFilter";
 import { LiquidLens } from "@/components/glass/liquidLens";
 import { useHeaderSense } from "@/components/glass/useHeaderSense";

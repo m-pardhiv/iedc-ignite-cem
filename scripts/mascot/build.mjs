@@ -18,7 +18,8 @@ const add = (bytes) => { const at = size; chunks.push(bytes); size += bytes.leng
 for (const [name, m] of Object.entries({ body: sculptBody(), ...head.parts })) {
   let index = new Uint32Array(m.index);
   // Large plain areas need far fewer triangles. The golden head keeps all of its own, for the paint.
-  if (name === "body" || name === "red") index = MeshoptSimplifier.simplify(index, new Float32Array(m.position), 3, Math.floor(index.length / 6) * 3, name === "body" ? 0.00025 : 0.0008)[0];
+  // This is as far as they go before a large picture of him looks any different.
+  if (name === "body" || name === "red") index = MeshoptSimplifier.simplify(index, new Float32Array(m.position), 3, 3000, 0.0006)[0];
   const [remap, count] = MeshoptEncoder.reorderMesh(index, true, true);
   const skinned = m.skinIndex.length > 0, stride = skinned ? 24 : 16;
   const bytes = new Uint8Array(count * stride), view = new DataView(bytes.buffer);

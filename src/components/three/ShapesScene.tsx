@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { gsap } from "gsap";
 import { Bulb, Rings, Rocket } from "./models";
 import Studio from "./Studio";
+import { Draw, useSharpness } from "./pace";
 import { Podium, usePointer, Warm } from "./stage";
 
 export type ShapeHandle = (index: number) => void;
@@ -101,13 +102,14 @@ const Set = ({ handle, current, onPick, onFit, rocket: standing }: Props) => {
 /** Bulb, rocket and linked rings on lit podiums: innovation, entrepreneurship, community. */
 const ShapesScene = ({ active, ...props }: Props & { active: boolean }) => {
   const [ready, setReady] = useState(false);
+  const dpr = useSharpness(innerWidth < 768 ? 1.5 : 1.75, active);
   return (
     <Canvas
       orthographic
       shadows="soft"
-      dpr={[1, innerWidth < 768 ? 1.5 : 1.75]}
+      dpr={dpr}
       resize={{ scroll: false }}
-      frameloop={active ? "always" : "never"}
+      frameloop="never"
       gl={{ antialias: true, alpha: true, toneMapping: THREE.NeutralToneMapping }}
       camera={{ position: [0, 3, 14], zoom: 70, near: 0.1, far: 60 }}
       style={{ touchAction: "pan-y", opacity: ready ? 1 : 0, transition: "opacity .6s" }}
@@ -117,6 +119,7 @@ const ShapesScene = ({ active, ...props }: Props & { active: boolean }) => {
       <Studio />
       <Set {...props} />
       <Warm active={active} />
+      <Draw on={active} />
     </Canvas>
   );
 };

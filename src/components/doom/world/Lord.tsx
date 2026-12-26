@@ -44,13 +44,13 @@ export const Lord = ({ stand, seat, intro, start, ground, handle }: {
       .to(fall, { y: 1.1, duration: 1.5, ease: "power2.out" }, 0.25)
       .to(d, { eyes: 1, furnace: 1.2, duration: 0.35 }, 1.35)
       .to(fall, { y: 0, duration: 0.2, ease: "power3.in" }, 1.85)
-      .to(p, { squash: 0.8, duration: 0.07 }, 2.03)
+      .to(p, { squash: 0.88, duration: 0.07 }, 2.03)
       .call(() => land(true), undefined, 2.05)
       .to(ground.open, { v: 1, duration: 0.9, ease: "power3.out" }, 2.05)
       .to(ground.heat, { v: 1.3, duration: 0.15 }, 2.05)
-      .fromTo(ground.burst, { v: 0.001 }, { v: 1, duration: 1.5, ease: "power1.out" }, 2.05)
-      .fromTo(ground.wave, { v: 0 }, { v: 1, duration: 1.2, ease: "power2.out" }, 2.05)
-      .to(p, { squash: 1, armsUp: 0, duration: 0.8, ease: "elastic.out(1, 0.45)" }, 2.1)
+      .fromTo(ground.burst, { v: 0.001 }, { v: 1, duration: 1.5, ease: "power1.out", immediateRender: false }, 2.05)
+      .fromTo(ground.wave, { v: 0 }, { v: 1, duration: 1.2, ease: "power2.out", immediateRender: false }, 2.05)
+      .to(p, { squash: 1, armsUp: 0, duration: 0.7, ease: "power3.out" }, 2.1)
       .to(d, { lift: 0, wind: 0.25, duration: 1.3, ease: "power2.out" }, 2.05)
       .to(ground.heat, { v: 0.6, duration: 1.8 }, 2.5)
       .to(d, { eyes: 0.3, furnace: 0.45, duration: 1.2 }, 2.9);
@@ -67,12 +67,12 @@ export const Lord = ({ stand, seat, intro, start, ground, handle }: {
       .to(d, { eyes: 1, furnace: 1.3, duration: 0.18 })
       .to(d, { off: 1, duration: 0.75, ease: "power2.inOut" })
       .to(d, { eyes: 0.1, duration: 0.3 }, "<")
-      .call(() => { if (at.current === "stand") rig.play(move); else gsap.timeline().to(rig.pose, { wave: 1, duration: 0.25, ease: "back.out(2)" }).to(rig.pose, { wave: 0, duration: 0.3 }, "+=1.4"); }, undefined, "<0.35")
+      .call(() => { if (at.current === "stand") rig.play(move); else gsap.timeline().to(rig.pose, { wave: 1, duration: 0.25, ease: "power2.out" }).to(rig.pose, { wave: 0, duration: 0.3 }, "+=1.4"); }, undefined, "<0.35")
       .to(d, { off: 0, duration: 0.6, ease: "power2.in" }, "+=1.9")
       .to(d, { eyes: 1, duration: 0.12 })
       .call(() => land(false))
-      .to(rig.pose, { squash: 0.9, duration: 0.07 }, "<")
-      .to(rig.pose, { squash: 1, duration: 0.5, ease: "elastic.out(1, 0.45)" })
+      .to(rig.pose, { squash: 0.95, duration: 0.07 }, "<")
+      .to(rig.pose, { squash: 1, duration: 0.45, ease: "power2.out" })
       .to(d, { eyes: 0.3, furnace: 0.45, duration: 1 }, "<");
   };
 
@@ -92,7 +92,7 @@ export const Lord = ({ stand, seat, intro, start, ground, handle }: {
       const from = turning.current;
       if (!from) return;
       turning.current = null;
-      if (Math.abs(e.clientX - from.x) > 6) gsap.to(rig.pose, { turn: Math.round(rig.pose.turn / (Math.PI * 2)) * Math.PI * 2, duration: 1.1, ease: "elastic.out(1, 0.6)" });
+      if (Math.abs(e.clientX - from.x) > 6) gsap.to(rig.pose, { turn: Math.round(rig.pose.turn / (Math.PI * 2)) * Math.PI * 2, duration: 0.8, ease: "power3.out" });
       else if (!busy.current) unmask("wave");
     };
     const drop = () => { turning.current = null; gsap.to(rig.pose, { turn: 0, duration: 0.6 }); };

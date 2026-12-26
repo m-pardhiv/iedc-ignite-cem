@@ -1,12 +1,14 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from "react";
-import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
+import { Canvas, events, useFrame, useLoader, useThree, type RootState } from "@react-three/fiber";
 import * as THREE from "three";
 import { Cracks, Rubble } from "@/components/three/impact";
 import { IGNO_MODEL, IgnoLoader } from "@/components/three/ignoModel";
+import { useDrawing, useSharpness } from "@/components/three/pace";
 import Studio from "@/components/three/Studio";
 import { boulder, createLava, lavaRock, seeded } from "@/components/three/world/rock";
 import { gate } from "../gate";
-import { backdrop, cliff, CRUST, crust } from "./land";
+import { hammered } from "./iron";
+import { backdrop, cliff, CRUST, crust, keep, release } from "./land";
 import { Lord, type LordHandle } from "./Lord";
 import { maskGeometry, maskMaterial } from "./mask";
 import { Bell, Brazier, Chain, Clockwork, Crystals, Lake, Lantern, Lavafall, Throne, Watcher } from "./Props";
@@ -15,61 +17,66 @@ import { DISTANCE, SpaceContext, useSpace, VIEW, type Space, type Spot } from ".
 
 const HAZE = "#0b1517";
 
-/** Follows the page down. */
-const Follow = ({ foot }: { foot: number }) => {
-  const { ppu, shake, calm } = useSpace(), ease = useMemo(() => new THREE.Vector2(), []), scene = useThree((s) => s.scene), gl = useThree((s) => s.gl);
+/**
+ * How far the picture runs on past the top and bottom of the screen, in pixels. A phone moves the
+ * page by itself, a moment before a new picture can be drawn. This is what comes into view until then.
+ */
+const SPARE = matchMedia("(pointer: coarse)").matches ? 60 : 16;
+
+/**
+ * Follows the page down. The picture lies on the page like any other part of it, and is moved
+ * to the screen in the same step as it is drawn. So the rock never slides about behind the words.
+ */
+const Follow = ({ foot, holder, running }: { foot: number; holder: RefObject<HTMLElement>; running: boolean }) => {
+  const { ppu, shake, calm } = useSpace(), ease = useMemo(() => new THREE.Vector2(), []), scene = useThree((s) => s.scene), height = useThree((s) => s.size.height), camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const top = useRef(foot), at = useRef(NaN);
+  top.current = foot;
+  // Only the plain at the top casts shadows.
+  const draw = useDrawing({ shadowed: () => camera.position.y > top.current - 9 });
+  useEffect(() => { if (running) draw.start(); else draw.stop(); }, [running, draw]);
+  useLayoutEffect(() => {
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(height / 2 / ppu / DISTANCE));
+    camera.updateProjectionMatrix();
+  }, [camera, height, ppu]);
   const tint = useMemo(() => ({ top: new THREE.Color(HAZE), low: new THREE.Color("#150e0b") }), []), space = useSpace();
   useFrame(({ camera, pointer, clock }, dt) => {
     if (!calm) ease.lerp(pointer, 1 - Math.exp(-dt * 2.5));
-    const t = clock.elapsedTime, y = -window.scrollY / ppu;
-    camera.position.set(ease.x * 0.45 + Math.sin(t * 47) * shake.v * 0.14, y + ease.y * 0.16 + Math.cos(t * 39) * shake.v * 0.2, DISTANCE);
+    const t = clock.elapsedTime, down = window.scrollY, y = -down / ppu;
+    if (at.current !== down) holder.current!.style.transform = `translate3d(0, ${(at.current = down) - SPARE}px, 0)`;
+    camera.position.set(ease.x * 0.12 + Math.sin(t * 47) * shake.v * 0.05, y + ease.y * 0.04 + Math.cos(t * 39) * shake.v * 0.07, DISTANCE);
     // Warmer the further down it is.
     const deep = THREE.MathUtils.clamp(y / (space.bottom || -1), 0, 1);
     (scene.fog as THREE.Fog).color.copy(tint.top).lerp(tint.low, deep ** 1.6);
     (scene.background as THREE.Color).copy((scene.fog as THREE.Fog).color);
-    // Only the plain at the top casts shadows.
-    gl.shadowMap.autoUpdate = y > foot - 9;
   }, -1);
-  return null;
-};
-
-/** Slows nobody down: if this computer struggles, the world is drawn a little less sharply. */
-const Pace = () => {
-  const setDpr = useThree((s) => s.setDpr), m = useMemo(() => ({ n: 0, slow: 0, level: 0 }), []);
-  useFrame((_, dt) => {
-    if (dt > 0.2) return;
-    m.n++;
-    if (dt > 0.024) m.slow++;
-    if (m.n < 90) return;
-    if (m.slow > 50 && m.level < 2) setDpr([1, 0.75][m.level++] * Math.min(1, devicePixelRatio));
-    m.n = m.slow = 0;
-  });
   return null;
 };
 
 const Walls = () => {
   const { edge, inner, bottom, lava, narrow, y } = useSpace();
-  const top = (narrow ? -0.45 : -2.55) - CRUST + 1.4, low = bottom - 3;
+  // They go a little deeper than they have to, so that a page that grows by one answer keeps its walls.
+  const top = (narrow ? -0.45 : -2.55) - CRUST + 1.4, low = Math.floor((bottom - 3) / 12) * 12;
   const mat = useMemo(() => { const m = lavaRock(lava, { color: "#273133", amount: 0.44, glow: 1.05 }); m.side = THREE.DoubleSide; return m; }, [lava]);
   const far = useMemo(() => { const m = lavaRock(lava, { color: "#10191b", amount: 0.2, glow: 0.35 }); m.side = THREE.DoubleSide; return m; }, [lava]);
-  const [left, right, back] = useMemo(() => [cliff(-1, top, low, edge, inner, narrow ? 0.7 : 1), cliff(1, top, low, edge, inner, narrow ? 0.7 : 1), backdrop(top + 1, low, edge(-17) * 1.15)], [top, low, edge, inner, narrow]);
+  const [left, right, back] = useMemo(() => {
+    const detail = narrow ? 0.7 : 1, wall = (side: 1 | -1) => keep(`wall${side}`, () => cliff(side, top, low, edge, inner, detail), top, low, edge(0), inner, detail);
+    return [wall(-1), wall(1), keep("back", () => backdrop(top + 1, low, edge(-17) * 1.15), top, low, edge(-17))];
+  }, [top, low, edge, inner, narrow]);
   const loose = useMemo(() => {
     const r = seeded(9), N = narrow ? 8 : 26;
     return Array.from({ length: N }, (_, i) => ({ s: (i % 2 ? 1 : -1) as 1 | -1, y: top - 5 - ((i + r() * 0.8) / N) * (top - low - 12), z: -6 + r() * 6, k: 0.52 + r() * 0.5, size: 0.16 + r() ** 2 * 0.62, a: r() * 6 }));
   }, [top, low, narrow]);
   const rock = useMemo(() => boulder(37, { crackScale: 0.3 }), []), stones = useRef<THREE.InstancedMesh>(null), o = useMemo(() => new THREE.Object3D(), []);
-  const { calm } = useSpace();
-  useFrame(({ clock }) => {
-    const t = calm ? 0 : clock.elapsedTime;
+  useLayoutEffect(() => {
     loose.forEach((l, i) => {
-      o.position.set(l.s * edge(l.z) * (inner + (1 - inner) * l.k * 0.72), l.y + Math.sin(t * 0.5 + l.a) * 0.2, l.z);
-      o.rotation.set(l.a + t * 0.1, l.a * 2 + t * 0.14, 0);
+      o.position.set(l.s * edge(l.z) * (inner + (1 - inner) * l.k * 0.72), l.y, l.z);
+      o.rotation.set(l.a, l.a * 2, 0);
       o.scale.setScalar(l.size);
       o.updateMatrix();
       stones.current!.setMatrixAt(i, o.matrix);
     });
     stones.current!.instanceMatrix.needsUpdate = true;
-  });
+  }, [loose, edge, inner, o]);
   const seat = y("throne");
   return (
     <>
@@ -86,8 +93,16 @@ const Walls = () => {
 };
 
 /** Things on the walls, each beside its own part of the page. */
-const Fittings = () => {
-  const { edge, inner, y, narrow } = useSpace();
+const Fittings = () => (useSpace().narrow ? <PhoneFittings /> : <WideFittings />);
+
+/** A phone has no room beside the content, so there it is only the clockwork. */
+const PhoneFittings = () => {
+  const { edge, y } = useSpace(), clock = y("clock");
+  return clock === undefined ? null : <>{([-1, 1] as const).map((s) => <group key={s} position={[s * edge(0), clock, -1]}><Clockwork side={s} /></group>)}</>;
+};
+
+const WideFittings = () => {
+  const { edge, inner, y } = useSpace();
   const model = useLoader(IgnoLoader, IGNO_MODEL);
   const furnace = useMemo(() => ({ value: 0.5 }), []);
   const mask = useMemo(() => ({ geo: maskGeometry([model.parts.gold, model.parts.red]), mat: maskMaterial(furnace, "#6d7a76") }), [model, furnace]);
@@ -100,7 +115,6 @@ const Fittings = () => {
     return mid === undefined ? null : <group key={name + side + up} position={[strip(side, z, share), mid + up, z]} scale={size * k}>{node}</group>;
   };
   const clock = y("clock");
-  if (narrow) return clock === undefined ? null : <>{([-1, 1] as const).map((s) => <group key={s} position={[s * edge(0), clock, -1]}><Clockwork side={s} /></group>)}</>;
   return (
     <>
       {clock !== undefined && ([-1, 1] as const).map((s) => <group key={s} position={[s * edge(-0.5) * 0.8, clock, -0.5]}><Clockwork side={s} /></group>)}
@@ -123,10 +137,10 @@ const Fittings = () => {
   );
 };
 
-const Surface = ({ intro, start, lord, sun, stand, seat }: { intro: boolean; start: boolean; lord: MutableRefObject<LordHandle | null>; sun: { v: number }; stand: { x: number; y: number; z: number; scale: number }; seat?: { x: number; y: number; z: number; scale: number } }) => {
+const Surface = ({ step, intro, start, lord, sun, stand, seat }: { step: number; intro: boolean; start: boolean; lord: MutableRefObject<LordHandle | null>; sun: { v: number }; stand: { x: number; y: number; z: number; scale: number }; seat?: { x: number; y: number; z: number; scale: number } }) => {
   const { lava, narrow } = useSpace();
   const ground = useMemo(() => ({ open: { v: 0 }, heat: { v: 0 }, burst: { v: 0 }, wave: { v: 1 }, sun }), [sun]);
-  const plain = useMemo(() => crust(stand.y, stand.x), [stand.x, stand.y]);
+  const plain = useMemo(() => keep("crust", () => crust(stand.y, stand.x), stand.y, stand.x), [stand.x, stand.y]);
   const mat = useMemo(() => { const m = lavaRock(lava, { color: "#242e30", amount: 0.5, glow: 1.1 }); m.side = THREE.DoubleSide; return m; }, [lava]);
   const strike = useRef<Strike | null>(null), live = useRef(true), ring = useRef<THREE.Mesh>(null), group = useRef<THREE.Group>(null);
   const limits = useMemo(() => ({ x: 7, zMin: -4.4, zMax: 1.9 }), []);
@@ -151,35 +165,52 @@ const Surface = ({ intro, start, lord, sun, stand, seat }: { intro: boolean; sta
         </group>
       </group>
       <group position={[stand.x, stand.y, 0]} scale={stand.scale}><Rubble open={ground.open} burst={ground.burst} color="#2b3739" /></group>
-      <Meteors handle={strike} foot={stand.y} live={live} />
-      <Lord stand={stand} seat={seat} intro={intro} start={start} ground={ground} handle={lord} />
+      {step > 1 && <Meteors handle={strike} foot={stand.y} live={live} />}
+      {step > 2 && <Lord stand={stand} seat={seat} intro={intro} start={start} ground={ground} handle={lord} />}
     </>
   );
 };
 
+/** A moment for the browser to put a picture on the screen. */
+const breath = () => new Promise<void>((go) => { requestAnimationFrame(() => window.setTimeout(go, 0)); });
+
 /** Draws the first frame once the shaders are built, then says so. */
 const Ready = ({ onReady }: { onReady: () => void }) => {
-  const { gl, scene, camera, advance } = useThree();
+  const { gl, scene, camera } = useThree(), { once } = useDrawing();
   useEffect(() => {
     let gone = false;
-    void gl.compileAsync(scene, camera).catch(() => undefined).then(() => {
-      if (gone) return;
+    void gl.compileAsync(scene, camera).catch(() => undefined).then(async () => {
       // Everything is drawn once now, seen or not. Its shapes are then ready, and nothing stutters further down the page.
-      const hidden: THREE.Object3D[] = [], culled: THREE.Object3D[] = [];
-      scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
-      gl.render(scene, camera);
-      hidden.forEach((o) => { o.visible = false; });
-      culled.forEach((o) => { o.frustumCulled = true; });
-      advance(performance.now(), false);
+      // It goes a few things at a time, because all of it at once would stop a phone dead.
+      const things: THREE.Object3D[] = [];
+      scene.traverse((o) => { if ("material" in o) things.push(o); });
+      const aside = new THREE.Layers();
+      aside.disableAll();
+      gl.shadowMap.autoUpdate = false;
+      for (let i = 0; i < things.length && !gone; i += 6) {
+        const now = new Set(things.slice(i, i + 6)), back: (() => void)[] = [];
+        scene.traverse((o) => {
+          const { visible, frustumCulled, layers } = o;
+          back.push(() => { o.visible = visible; o.frustumCulled = frustumCulled; o.layers = layers; });
+          o.visible = true;
+          o.frustumCulled = false;
+          if ("material" in o && !now.has(o)) o.layers = aside;
+        });
+        gl.render(scene, camera);
+        back.forEach((undo) => undo());
+        await breath();
+      }
+      if (gone) return;
+      once();
       onReady();
     });
     return () => { gone = true; };
-  }, [gl, scene, camera, advance, onReady]);
+  }, [gl, scene, camera, once, onReady]);
   return null;
 };
 
-const Inside = ({ spots, page, calm, start, lord, onReady }: { spots: Record<string, Spot>; page: number; calm: boolean; start: boolean; lord: MutableRefObject<LordHandle | null>; onReady: () => void }) => {
-  const width = useThree((s) => s.size.width), height = useThree((s) => s.size.height);
+const Inside = ({ holder, running, spots, page, calm, start, lord, onReady }: { holder: RefObject<HTMLElement>; running: boolean; spots: Record<string, Spot>; page: number; calm: boolean; start: boolean; lord: MutableRefObject<LordHandle | null>; onReady: () => void }) => {
+  const width = useThree((s) => s.size.width), height = useThree((s) => s.size.height) - SPARE * 2;
   const lava = useMemo(() => { const l = createLava(); l.uHeat.value = 0.62; l.uFront.value = 1e4; return l; }, []);
   const [shake, jolt, sun] = useMemo(() => [{ v: 0 }, { v: 0 }, { v: 0 }], []);
   const space = useMemo<Space>(() => {
@@ -198,17 +229,29 @@ const Inside = ({ spots, page, calm, start, lord, onReady }: { spots: Record<str
   const throne = space.y("throne"), lake = space.y("lake");
   const seat = useMemo(() => (throne === undefined ? undefined : { x: 0, y: throne - (narrow ? 0.6 : 0.8), z: 0.1, scale: narrow ? 0.72 : 0.86 }), [throne, narrow]);
   useFrame(({ clock }) => { lava.uTime.value = calm ? 0 : clock.elapsedTime; });
+  // Built one part after another with a breath between them, so that the page never freezes for long.
+  const model = useLoader(IgnoLoader, IGNO_MODEL), [step, setStep] = useState(0);
+  useEffect(() => {
+    if (step > 4) return;
+    let gone = false;
+    void (async () => {
+      await breath();
+      // Slow to make, and wanted by what comes next. After this they are kept.
+      if (step === 1) for (const make of [hammered, () => maskGeometry([model.parts.gold, model.parts.red])]) { if (gone) return; make(); await breath(); }
+      if (!gone) setStep(step + 1);
+    })();
+    return () => { gone = true; };
+  }, [step, model]);
   return (
     <SpaceContext.Provider value={space}>
-      <Follow foot={stand.y} />
-      <Pace />
-      <Surface intro={!calm} start={start} lord={lord} sun={sun} stand={stand} seat={seat} />
-      <Walls />
-      <Fittings />
-      {seat && <group position={[seat.x, seat.y, seat.z - 0.15]} scale={seat.scale}><Throne lava={lava} /></group>}
-      {lake !== undefined && <group position={[0, lake - 1.2, 0]}><Lake lava={lava} /></group>}
+      <Follow foot={stand.y} holder={holder} running={running} />
+      <Surface step={step} intro={!calm} start={start} lord={lord} sun={sun} stand={stand} seat={seat} />
+      {step > 0 && <Walls />}
+      {step > 3 && <Fittings />}
+      {step > 4 && seat && <group position={[seat.x, seat.y, seat.z - 0.15]} scale={seat.scale}><Throne lava={lava} /></group>}
+      {step > 4 && lake !== undefined && <group position={[0, lake - 1.2, 0]}><Lake lava={lava} /></group>}
       <Cinders count={narrow ? 60 : 170} />
-      <Ready onReady={onReady} />
+      {step > 4 && <Ready onReady={onReady} />}
     </SpaceContext.Provider>
   );
 };
@@ -234,32 +277,45 @@ function useSpots(root: RefObject<HTMLElement>) {
   return map;
 }
 
+/** Where a press is in the picture. The page takes the presses, and the picture is a little taller than the screen. */
+const pointing = (store: Parameters<typeof events>[0]) => ({
+  ...events(store),
+  compute: (e: { clientX: number; clientY: number }, { pointer, raycaster, camera, size }: RootState) => {
+    pointer.set((e.clientX / size.width) * 2 - 1, 1 - ((e.clientY + SPARE) / size.height) * 2);
+    raycaster.setFromCamera(pointer, camera);
+  },
+});
+
 /** The burning world behind the whole fest page. It stays on the screen, and its camera goes down as the page is scrolled. */
 const DoomWorld = ({ root, lord, calm }: { root: RefObject<HTMLElement>; lord: MutableRefObject<LordHandle | null>; calm: boolean }) => {
   const map = useSpots(root);
   const [ready, setReady] = useState(false), [start, setStart] = useState(false);
   const drawn = useCallback(() => { setReady(true); gate.built(); }, []);
+  useEffect(() => release, []);
   useEffect(() => (ready ? gate.whenOpen(() => setStart(true)) : undefined), [ready]);
+  const holder = useRef<HTMLDivElement>(null), dpr = useSharpness(innerWidth < 1024 ? 1.25 : 1.5);
   if (!map) return null;
   return (
+    <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+    <div ref={holder} className="absolute inset-x-0 top-0 will-change-transform" style={{ height: `calc(100lvh + ${SPARE * 2}px)`, transform: `translate3d(0, ${scrollY - SPARE}px, 0)` }}>
     <Canvas
-      className="!fixed inset-0 !h-[100lvh]"
       shadows="soft"
-      dpr={[1, innerWidth < 1024 ? 1.25 : 1.5]}
+      dpr={dpr}
       resize={{ scroll: false }}
-      frameloop={ready ? "always" : "never"}
+      frameloop="never"
       gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, powerPreference: "high-performance" }}
       camera={{ fov: 30, near: 0.5, far: 130, position: [0, 0, DISTANCE] }}
       eventSource={root as MutableRefObject<HTMLElement>}
-      eventPrefix="client"
+      events={pointing}
       style={{ opacity: ready ? 1 : 0, transition: "opacity .7s", pointerEvents: "none" }}
-      aria-hidden="true"
     >
       <color attach="background" args={[HAZE]} />
       <fog attach="fog" args={[HAZE, 19, 44]} />
       <Studio />
-      <Suspense fallback={null}><Inside {...map} calm={calm} start={start} lord={lord} onReady={drawn} /></Suspense>
+      <Suspense fallback={null}><Inside {...map} holder={holder} running={ready} calm={calm} start={start} lord={lord} onReady={drawn} /></Suspense>
     </Canvas>
+    </div>
+    </div>
   );
 };
 

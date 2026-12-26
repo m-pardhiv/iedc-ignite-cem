@@ -42,7 +42,7 @@ const Landing = () => {
   const copy = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const wide = useWide();
-  const onScreen = useOnScreen(ref, sceneMargin("0px"));
+  const onScreen = useOnScreen(ref, sceneMargin("-5% 0px"));
   const [has3D] = useState(canRender3D);
   const [intro] = useState(() => !reduced && !sessionStorage.getItem(SEEN));
   const [settled, setSettled] = useState(false);
@@ -84,17 +84,23 @@ const Landing = () => {
   const appear = { initial: false, animate: { opacity: settled ? 1 : 0, y: settled ? 0 : 12, pointerEvents: settled ? "auto" : "none" }, transition: { duration: 0.6, ease: EASE } } as const;
 
   const card = idea >= 0 && (
-    <div key={idea} className="landing-glass landing-idea pointer-events-auto rounded-[20px] p-4 pr-3 lg:w-[250px]">
+    <div key={idea} className="landing-glass landing-idea pointer-events-auto rounded-[20px] p-3 pb-0.5 pl-4 pt-2.5 lg:w-[250px] lg:p-4 lg:pr-3">
       <div className="flex items-start gap-2">
-        <p className="flex-1 text-[0.9375rem] font-medium leading-snug" aria-live="polite">{ideas[idea]}</p>
+        <p className="flex-1 text-sm font-medium leading-snug lg:text-[0.9375rem]" aria-live="polite">{ideas[idea]}</p>
         <button onClick={() => setIdea(-1)} aria-label="Close the idea" className="-mr-1 -mt-2 grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white"><X size={16} /></button>
       </div>
-      <div className="mt-2.5 flex items-center gap-1 text-sm font-semibold">
-        <button onClick={think} className="-ml-3 min-h-[40px] rounded-full px-3 transition-colors hover:bg-white/10">Another</button>
-        <Link to="/#contact" className="min-h-[40px] content-center rounded-full px-3 text-gold transition-colors hover:bg-white/10">Build it with us</Link>
+      <div className="flex items-center gap-1 text-sm font-semibold lg:mt-2.5">
+        <button onClick={think} className="-ml-3 min-h-[36px] lg:min-h-[40px] rounded-full px-3 transition-colors hover:bg-white/10">Another</button>
+        <Link to="/#contact" className="min-h-[36px] content-center lg:min-h-[40px] rounded-full px-3 text-gold transition-colors hover:bg-white/10">Build it with us</Link>
       </div>
     </div>
   );
+
+  const plays = [
+    { label: "Fly", icon: Rocket, run: () => stage.current?.fly() },
+    ...MOVES.map(({ move, label, icon }) => ({ label, icon, run: () => stage.current?.move(move) })),
+    ...(reduced ? [] : [{ label: "Replay the entrance", icon: RotateCcw, run: () => stage.current?.replay() }]),
+  ];
 
   return (
     <section ref={ref} id="home" aria-label="IEDC CEM" className="relative flex h-[100svh] min-h-[700px] lg:min-h-[640px] flex-col overflow-hidden bg-[#06212A] text-white">
@@ -111,7 +117,8 @@ const Landing = () => {
 
         {has3D && (
           <motion.div {...appear} className="pointer-events-none absolute left-0 top-0 z-10">
-            <div ref={bulbLabel} className="absolute left-0 top-0 w-max">
+            {/* The scene shows it once it has put it under the bulb. */}
+            <div ref={bulbLabel} className="invisible absolute left-0 top-0 w-max">
               {idea < 0 ? (
                 <button onClick={think} className="landing-glass pointer-events-auto flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors hover:bg-flame hover:text-ink">
                   <Lightbulb size={15} /> <span className="hidden lg:inline">Need an idea?</span><span className="lg:hidden">Idea?</span>
@@ -123,10 +130,18 @@ const Landing = () => {
           </motion.div>
         )}
 
+        {/* On a phone the idea opens over Igno's head, between the bulb and his buttons. */}
+        <div className="pointer-events-none absolute left-[13%] right-[64px] top-[64px] z-20 sm:left-1/2 sm:right-auto sm:w-[340px] sm:-translate-x-1/2 lg:hidden">{card}</div>
+        {has3D && (
+          <motion.div {...appear} className="landing-glass absolute right-3 top-[72px] z-10 flex w-max flex-col rounded-full p-0.5 lg:hidden" role="group" aria-label="Play with Igno">
+            {plays.map(({ label, icon: Icon, run }) => (
+              <button key={label} onClick={run} aria-label={label} className="grid h-10 w-10 place-items-center rounded-full text-white/90 transition-colors active:bg-flame active:text-ink"><Icon size={17} /></button>
+            ))}
+          </motion.div>
+        )}
+
         <div className="landing-shade pointer-events-none absolute inset-x-0 bottom-0 h-[52%] lg:h-full" aria-hidden="true" />
         <div ref={copy} className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto flex max-w-[1760px] flex-col gap-5 px-6 pb-5 lg:flex-row lg:items-end lg:justify-between lg:gap-8 lg:px-[4.2vw] lg:pb-9">
-          {/* On a phone the idea opens here, clear of Igno's face. */}
-          <div className="absolute inset-x-6 bottom-full mb-1 sm:right-auto sm:w-[340px] lg:hidden">{card}</div>
           <motion.div {...rise}>
             <h1 className="text-[clamp(1.75rem,7.6vw,2.4rem)] leading-[1.06] lg:text-[clamp(2.1rem,2.9vw,3.1rem)]">
               <span className="sr-only">IEDC CEM. </span><StoneText>{"Ideas deserve\nto become *reality.*"}</StoneText>

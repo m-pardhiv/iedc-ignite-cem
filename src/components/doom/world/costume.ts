@@ -13,7 +13,7 @@ const HANG = `
     // Wrapped round him, it covers his arms. When he lifts them it is swept back.
     float turn = a * mix(1.98 + 0.1 * v, 1.2, uOpen);
     float fold = sin(a * 17.0 + sin(a * 5.0) * 1.4) * 0.085 + sin(a * 31.0 + 1.0) * 0.022;
-    float wave = sin(uTime * 1.7 + a * 3.0 - v * 4.5) * 0.05 + sin(uTime * 2.9 - a * 5.0 - v * 7.0) * 0.022;
+    float wave = sin(uTime * 0.9 + a * 3.0 - v * 4.5) * 0.026 + sin(uTime * 1.5 - a * 5.0 - v * 7.0) * 0.009;
     float r = 0.48 + 0.5 * smoothstep(0.0, 0.26, v) + 0.46 * pow(v, 1.2) + fold * smoothstep(0.04, 0.6, v) + wave * v * (1.0 + uWind * 2.2);
     vec3 p = vec3(sin(turn) * r, 1.6 - 1.54 * pow(v, 1.5), -cos(turn) * r * 0.9);
     // Falling, the air gets under it.
@@ -21,7 +21,7 @@ const HANG = `
     p.y += l * (0.95 + 0.16 * sin(uTime * 9.0 + a * 6.0));
     p.z -= l * 0.75;
     p.x *= 1.0 + l * 0.35;
-    p.z -= uWind * v * v * (0.14 + 0.07 * sin(uTime * 2.3 + a * 2.0));
+    p.z -= uWind * v * v * (0.14 + 0.03 * sin(uTime * 1.1 + a * 2.0));
     return p;
   }`;
 
@@ -142,8 +142,8 @@ export class Costume {
     this.furnace.value = p.furnace + Math.sin(t * 7) * 0.04 + Math.sin(t * 11.3) * 0.03;
     // Out from his face first, then round to his side.
     const out = Math.min(1, off * 2.2), aside = THREE.MathUtils.smoothstep(off, 0.3, 1);
-    this.mask.position.set(aside * 1.95, aside * -0.5 + Math.sin(t * 1.6) * 0.07 * aside, out * 0.55 + aside * 0.1);
-    this.mask.rotation.set(aside * -0.08, aside * -0.42 + Math.sin(t * 0.9) * 0.12 * aside, aside * -0.14);
+    this.mask.position.set(aside * 1.95, aside * -0.5 + Math.sin(t * 1.1) * 0.03 * aside, out * 0.55 + aside * 0.1);
+    this.mask.rotation.set(aside * -0.08, aside * -0.42 + Math.sin(t * 0.7) * 0.05 * aside, aside * -0.14);
     this.mask.scale.setScalar(1 - aside * 0.12);
     this.burning.forEach((m) => { m.opacity = p.eyes * (0.86 + 0.14 * Math.sin(t * 9)) * (1 - off * 0.75); });
     this.magic.opacity = off * (0.34 + 0.06 * Math.sin(t * 5));

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { crackTexture } from "@/components/three/world/rock";
 import { hammered } from "./iron";
+import { keep } from "./land";
 
 /*
  * Igno's mask: forged iron, bent to fit the front of his head. It is a sheet of points pushed out
@@ -39,7 +40,10 @@ function relief(x: number, y: number) {
   h += 0.035 * (1 - ss(Math.max(ax - 0.17 - (y - 1.3) * 0.35, 1.32 - y), -0.012, 0.012));
   // Cheeks: a groove down from the corner of the eye.
   h -= 0.035 * Math.exp(-(((ax - 0.56 - (0.75 - y) * -0.18) / 0.022) ** 2)) * ss(y, 0.36, 0.44) * (1 - ss(y, 0.74, 0.8));
-  for (const [rx, ry] of RIVETS) h += 0.04 * Math.sqrt(Math.max(0, 1 - ((ax - rx) ** 2 + (y - ry) ** 2) / 0.0015));
+  for (const [rx, ry] of RIVETS) {
+    const dx = ax - rx, dy = y - ry, far = (dx * dx + dy * dy) / 0.0015;
+    if (far < 1) h += 0.04 * Math.sqrt(1 - far);
+  }
   // It curls back at the rim.
   h -= 0.14 * ss(ax / halfWidth(y), 0.84, 1.02) ** 2;
   return h;
@@ -75,14 +79,19 @@ function faceDepth(parts: THREE.BufferGeometry[]) {
 }
 
 /** The front sheet, then thinner copies behind it that give the cut edges their thickness. */
-export function maskGeometry(parts: THREE.BufferGeometry[]) {
+export const maskGeometry = (parts: THREE.BufferGeometry[]) => keep("mask", () => forgeMask(parts));
+function forgeMask(parts: THREE.BufferGeometry[]) {
   const depth = faceDepth(parts), LAYERS = 6;
   const pos: number[] = [], uv: number[] = [], back: number[] = [], index: number[] = [];
+  /** The copies behind are all the same shape, so it is worked out once. */
+  const copy: number[] = [];
   for (let l = 0; l < LAYERS; l++) {
     const cols = l ? 40 : 112, rows = l ? 40 : 120, from = pos.length / 3;
     for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) {
       const y = lerp(-0.04, 1.7, r / rows), x = (c / cols * 2 - 1) * halfWidth(y);
-      pos.push(x, y, Math.max(0.42, depth(x, y)) + 0.09 + relief(x, y) - l * 0.014);
+      const n = r * (cols + 1) + c, z = l > 1 ? copy[n] : Math.max(0.42, depth(x, y)) + 0.09 + relief(x, y);
+      if (l === 1) copy[n] = z;
+      pos.push(x, y, z - l * 0.014);
       uv.push(x * 0.55 + 0.5, y * 0.55);
       back.push(l / (LAYERS - 1));
     }

@@ -12,7 +12,8 @@ export function hammered() {
     let near = 9;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
       const p = pts[((cy + j + CELLS) % CELLS) * CELLS + ((cx + i + CELLS) % CELLS)];
-      near = Math.min(near, Math.hypot(cx + i + p[0] - x, cy + j + p[1] - y) + p[2] * 0.15);
+      const dx = cx + i + p[0] - x, dy = cy + j + p[1] - y;
+      near = Math.min(near, Math.sqrt(dx * dx + dy * dy) + p[2] * 0.15);
     }
     const at = (py * N + px) * 4, v = Math.min(1, near) * 205 + r() * 26;
     data[at] = data[at + 1] = data[at + 2] = v;

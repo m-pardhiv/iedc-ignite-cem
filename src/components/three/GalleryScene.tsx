@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { gsap } from "gsap";
 import { Bulb, FLAME, Gloss, GOLD, PAPER, PETROL } from "./models";
 import Studio from "./Studio";
+import { Draw, useSharpness } from "./pace";
 import { usePointer, Warm } from "./stage";
 import { useIgno } from "./useIgno";
 import { Drifting } from "./world/Drifting";
@@ -262,12 +263,13 @@ const Set = ({ active, onReady, handle, area, field, spot, aim, onScore, onLives
 const GalleryScene = ({ active, onReady, ...props }: Props & { active: boolean; onReady: () => void }) => {
   const [ready, setReady] = useState(false);
   const start = useCallback(() => { setReady(true); onReady(); }, [onReady]);
+  const dpr = useSharpness(1.5, active);
   return (
     <Canvas
       orthographic
-      dpr={[1, 1.5]}
+      dpr={dpr}
       resize={{ scroll: false }}
-      frameloop={active && ready ? "always" : "never"}
+      frameloop="never"
       gl={{ antialias: true, alpha: true, toneMapping: THREE.NeutralToneMapping }}
       camera={{ position: [0, 0, 30], zoom: U, near: 0.1, far: 60 }}
       style={{ pointerEvents: "none", opacity: ready ? 1 : 0, transition: "opacity .6s" }}
@@ -275,6 +277,7 @@ const GalleryScene = ({ active, onReady, ...props }: Props & { active: boolean; 
     >
       <Studio />
       <Set active={active} onReady={start} {...props} />
+      <Draw on={active && ready} />
     </Canvas>
   );
 };

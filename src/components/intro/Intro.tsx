@@ -27,7 +27,7 @@ let brought = false;
 const Intro = () => {
   const stage = useRef<HTMLDivElement>(null), pad = useRef<HTMLSpanElement>(null);
   const act = useRef<ShapeHandle | null>(null);
-  const near = useOnScreen(stage, sceneMargin("100px"));
+  const near = useOnScreen(stage, sceneMargin("0px"));
   const inView = useOnScreen(stage, "-35% 0px");
   const reduced = useReducedMotion();
   const fly = useFlight();

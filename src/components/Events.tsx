@@ -112,7 +112,7 @@ const Events = () => {
   const stage = useRef<HTMLDivElement>(null), face = useRef<HTMLDivElement>(null), shout = useRef<HTMLDivElement>(null);
   const watching = useRef(false);
   const calm = !!useReducedMotion();
-  const near = useOnScreen(stage, sceneMargin("120px")), seen = useOnScreen(stage, "-30% 0px");
+  const near = useOnScreen(stage, sceneMargin("-5% 0px")), seen = useOnScreen(stage, "-30% 0px");
   const [shown, setShown] = useState(false);
   const [has3D] = useState(canRender3D);
   const wide = useWide();

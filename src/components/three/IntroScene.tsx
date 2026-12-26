@@ -5,6 +5,7 @@ import { gsap } from "gsap";
 import type { Board, Letter, Mark, Player } from "@/components/intro/sos";
 import type { IgnoMove } from "./ignoRig";
 import Studio from "./Studio";
+import { Draw, useSharpness } from "./pace";
 import { usePointer, Warm } from "./stage";
 import { useIgno } from "./useIgno";
 import { Drifting } from "./world/Drifting";
@@ -430,12 +431,13 @@ const Set = ({ active, onReady, handle, area, panel, slider, board, marks, line,
 const IntroScene = ({ active, onReady, ...props }: Props & { active: boolean; onReady: () => void }) => {
   const [ready, setReady] = useState(false);
   const start = useCallback(() => { setReady(true); onReady(); }, [onReady]);
+  const dpr = useSharpness(1.5, active);
   return (
     <Canvas
       orthographic
-      dpr={[1, 1.5]}
+      dpr={dpr}
       resize={{ scroll: false }}
-      frameloop={active && ready ? "always" : "never"}
+      frameloop="never"
       gl={{ antialias: true, alpha: true, toneMapping: THREE.NeutralToneMapping }}
       camera={{ position: [0, 0, 30], zoom: U, near: 0.1, far: 60 }}
       style={{ pointerEvents: "none", opacity: ready ? 1 : 0, transition: "opacity .6s" }}
@@ -443,6 +445,7 @@ const IntroScene = ({ active, onReady, ...props }: Props & { active: boolean; on
     >
       <Studio />
       <Set active={active} onReady={start} {...props} />
+      <Draw on={active && ready} />
     </Canvas>
   );
 };

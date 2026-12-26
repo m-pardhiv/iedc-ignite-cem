@@ -1,7 +1,8 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { fest, festDates, getFestStatus } from "@/lib/festData";
+import { fest, getFestStatus } from "@/lib/festData";
+import { restUnseen } from "@/lib/rest";
 import { useWide } from "@/lib/useWide";
 import { useStrike } from "@/components/fest/StrikeTransition";
 import StoneText from "@/components/lava/StoneText";
@@ -26,6 +27,7 @@ const FestGuest = () => {
   const { phase } = getFestStatus();
   if (phase === "after") return null;
 
+  const name = <StoneText>{fest.name.replace(/\S+$/, "*$&*")}</StoneText>;
   const enter = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
@@ -34,27 +36,38 @@ const FestGuest = () => {
   };
 
   return (
-    <aside className="stone stone-slab pointer-events-auto flex w-full items-center justify-between gap-3 p-3 pl-5 lg:block lg:w-[316px] lg:px-8 lg:pb-7 lg:pt-6" aria-label={fest.name}>
-      {wide ? (
-        <p className="fest-name whitespace-nowrap text-center leading-none"><StoneText>{fest.name.replace(/\S+$/, "*$&*")}</StoneText></p>
-      ) : (
+    <aside ref={restUnseen} className="stone stone-slab pointer-events-auto flex w-full items-center justify-between gap-3 py-5 pl-5 pr-3.5 lg:block lg:w-[316px] lg:px-8 lg:pb-7 lg:pt-6" aria-label={fest.name}>
+      {!wide ? (
         <div className="min-w-0">
-          <p className="display edged text-base leading-tight">{fest.name}</p>
-          <p className="mt-0.5 text-[0.8125rem] text-white/80">{festDates} {y}</p>
+          <p className="whitespace-nowrap text-[1.75rem] leading-none">{name}</p>
+          {phase === "before" ? (
+            <dl className="mt-3.5 flex gap-2.5 leading-none" role="timer" aria-label="Time until the fest opens">
+              {clock.slice(0, 3).map(([unit, n]) => (
+                <div key={unit} className="flex flex-row-reverse items-baseline gap-1">
+                  <dt className="text-xs text-white/75">{unit}</dt>
+                  <dd className="heated display edged text-base tabular-nums leading-none min-[390px]:text-lg">{String(n).padStart(2, "0")}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="mt-2 text-xs font-semibold">It's on right now.</p>
+          )}
         </div>
+      ) : (
+        <p className="fest-name whitespace-nowrap text-center leading-none">{name}</p>
       )}
-      {phase === "before" ? (
-        <dl className="hidden gap-1 min-[430px]:flex lg:mt-4 lg:grid lg:grid-cols-4 lg:gap-0" role="timer" aria-label="Time until the fest opens">
+      {wide && (phase === "before" ? (
+        <dl className="mt-4 grid grid-cols-4" role="timer" aria-label="Time until the fest opens">
           {clock.map(([unit, n], i) => (
-            <div key={unit} className={`flex min-w-[2.4rem] flex-col-reverse text-center lg:min-w-0 ${i === 3 ? "hidden lg:flex" : ""}`}>
+            <div key={unit} className="flex flex-col-reverse text-center">
               <dt className="text-xs text-white/75">{unit}</dt>
-              <dd key={i === 3 ? n : unit} className={`heated display edged text-lg tabular-nums leading-tight lg:text-[1.75rem] ${i === 3 ? "ember" : ""}`}>{String(n).padStart(2, "0")}</dd>
+              <dd key={i === 3 ? n : unit} className={`heated display edged text-[1.75rem] tabular-nums leading-tight ${i === 3 ? "ember" : ""}`}>{String(n).padStart(2, "0")}</dd>
             </div>
           ))}
         </dl>
       ) : (
-        <p className="hidden text-sm font-semibold min-[430px]:block lg:mt-3 lg:text-[0.9375rem]">It's on right now.</p>
-      )}
+        <p className="mt-3 text-[0.9375rem] font-semibold">It's on right now.</p>
+      ))}
       <Link to="/fest" onClick={enter} className="btn stone stone-molten stone-wide shrink-0 !px-4 lg:mt-4 lg:w-full">Enter the fest <ArrowRight size={16} /></Link>
     </aside>
   );

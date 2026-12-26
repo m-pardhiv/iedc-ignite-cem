@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowDown, ArrowUpRight, Plus } from "lucide-react";
@@ -9,10 +9,12 @@ import StoneText from "@/components/lava/StoneText";
 import standing from "@/assets/doom/igno-stand.webp";
 import DoomClock from "@/components/doom/DoomClock";
 import HotChain from "@/components/doom/HotChain";
+import World from "@/components/doom/World";
+import { gate } from "@/components/doom/gate";
 import Plaques from "@/components/doom/Plaques";
-import Forge from "@/components/doom/games/Forge";
 import MeteorNight from "@/components/doom/games/MeteorNight";
 import Seals from "@/components/doom/games/Seals";
+import Stall from "@/components/doom/games/Stall";
 import type { LordHandle } from "@/components/doom/world/Lord";
 import DaySchedule from "@/components/fest/DaySchedule";
 import Emblem from "@/components/fest/Emblem";
@@ -30,7 +32,6 @@ import { canRender3D } from "@/lib/webgl";
 import "@/components/landing/landing.css";
 import "@/components/doom/doom.css";
 
-const DoomWorld = lazy(() => import("@/components/doom/world/DoomWorld"));
 
 const toys: Record<FestSlug, ReactNode> = {
   "business-ladder": <LadderToy />,
@@ -65,7 +66,7 @@ const Chapter = ({ event, link, index, lit }: { event: FestEvent; link?: string;
       {/* The seal on the chain. It lights when the heat gets here. */}
       <div data-link className={`absolute left-[2px] top-[-6px] z-10 h-[48px] w-[48px] lg:left-1/2 lg:top-1/2 lg:h-[92px] lg:w-[92px] lg:-translate-x-1/2 lg:-translate-y-1/2 ${lit ? "seal-lit" : ""}`} aria-hidden="true">
         <motion.span className="seal absolute inset-0 bg-gold" initial={false} animate={lit ? { scale: [1, 1.9], opacity: [0.8, 0] } : { scale: 1, opacity: 0 }} transition={{ duration: 0.9, ease: "easeOut" }} />
-        <motion.span className="absolute inset-0 grid place-items-center" initial={false} animate={{ scale: lit ? [1, 1.18, 1] : 0.92 }} transition={{ duration: 0.5 }}>
+        <motion.span className="absolute inset-0 grid place-items-center" initial={false} animate={{ scale: lit ? 1 : 0.94 }} transition={{ duration: 0.5 }}>
           <span className="seal seal-rim absolute inset-0" /><span className="seal seal-face absolute inset-[4px] lg:inset-[6px]" />
           <Emblem name={event.emblem} colors={lit ? ["#ff8a35", "#ffd08a", "#3a1006"] : ["#7f8d89", "#4b5855", "#141c1d"]} className="relative h-[48%] w-[48%]" />
         </motion.span>
@@ -108,7 +109,10 @@ const FestPage = () => {
   usePageScroll();
   const root = useRef<HTMLDivElement>(null), lord = useRef<LordHandle | null>(null);
   const reduced = !!useReducedMotion();
-  const [has3D] = useState(canRender3D);
+  const [has3D, setHas3D] = useState(canRender3D);
+  const flat = useCallback(() => setHas3D(false), []);
+  // With nothing to build, the gate has nothing to wait for.
+  useEffect(() => { if (!has3D) gate.built(); }, [has3D]);
   const [caught, setCaught] = useState(0);
   const closed = registrationClosed();
   const { links } = useFormLinks(), { festPhotos } = useSite();
@@ -128,7 +132,7 @@ const FestPage = () => {
 
   return (
     <div ref={root} className={`doom ${has3D ? "" : "doom-flat"}`}>
-      {has3D && <Suspense><DoomWorld root={root} lord={lord} calm={reduced} /></Suspense>}
+      {has3D && <World root={root} lord={lord} calm={reduced} onFail={flat} />}
       <Header />
       <main>
         {/* ── The plain ── */}
@@ -187,13 +191,13 @@ const FestPage = () => {
           </div>
         </section>
 
-        {/* ── Schedule, and a mask to forge ── */}
+        {/* ── Schedule, and a stall to run ── */}
         <section id="schedule" className="section" data-world="schedule">
           <div className="wide">
             <h2 className="title mb-7"><StoneText>Day by *day*</StoneText></h2>
             <div className="grid items-start gap-8 xl:grid-cols-[1fr_390px]">
               <DaySchedule onEvent={jumpTo} />
-              <Forge />
+              <Stall />
             </div>
           </div>
         </section>

@@ -217,7 +217,7 @@ const Set = ({ image, preview, wide, face, shout, watching, shown, calm }: Props
     v3.set(x, y, z).applyMatrix4(from.matrixWorld).project(camera);
     return out.set((v3.x * 0.5 + 0.5) * size.width, (0.5 - v3.y * 0.5) * size.height);
   };
-  const spot = useMemo(() => new THREE.Vector2(), []);
+  const spot = useMemo(() => new THREE.Vector2(), []), placed = useRef("");
 
   /** Igno's island. On a phone it is at the bottom right, beside the words, and faces the middle. */
   const place = useMemo(() => {
@@ -257,10 +257,15 @@ const Set = ({ image, preview, wide, face, shout, watching, shown, calm }: Props
     s.scale.setScalar(0.6 + k * 0.4);
     s.updateMatrixWorld();
     if (face.current && wide) {
-      const el = face.current, w = el.offsetWidth, h = el.offsetHeight;
-      FACE.forEach(([x, y], i) => toPage(x, y, 0.03, s, corners[i]));
-      el.style.transform = quad(w, h, corners);
-      el.style.opacity = String(THREE.MathUtils.smoothstep(k, 0.8, 1));
+      // The screen only moves while it comes in, so after that there is nothing to place.
+      const key = `${k} ${middle} ${far} ${size.width} ${size.height}`;
+      if (key !== placed.current) {
+        placed.current = key;
+        const el = face.current;
+        FACE.forEach(([x, y], i) => toPage(x, y, 0.03, s, corners[i]));
+        el.style.transform = quad(el.offsetWidth, el.offsetHeight, corners);
+        el.style.opacity = String(THREE.MathUtils.smoothstep(k, 0.8, 1));
+      }
     }
 
     const p = perch.current!;
@@ -277,7 +282,8 @@ const Set = ({ image, preview, wide, face, shout, watching, shown, calm }: Props
     if (shout.current) {
       toPage(wide ? 0.5 : -0.75, wide ? 1.75 : 3.5, 0, p, spot);
       shout.current.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`;
-      shout.current.style.opacity = String(THREE.MathUtils.smoothstep(k, 0.9, 1));
+      const seen = String(THREE.MathUtils.smoothstep(k, 0.9, 1));
+      if (shout.current.style.opacity !== seen) shout.current.style.opacity = seen;
     }
   });
 

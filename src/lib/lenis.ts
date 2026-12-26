@@ -24,9 +24,10 @@ export function initLenis(): Lenis {
   lenisInstance.on('scroll', ScrollTrigger.update);
 
   // Drive Lenis via GSAP ticker so they share a single RAF loop
+  // Lenis goes first in every frame, so whatever is drawn after it sees where the page has got to.
   gsap.ticker.add((time) => {
     lenisInstance?.raf(time * 1000);
-  });
+  }, false, true);
 
   // Prevent GSAP from adding its own RAF (Lenis owns it now)
   gsap.ticker.lagSmoothing(0);
