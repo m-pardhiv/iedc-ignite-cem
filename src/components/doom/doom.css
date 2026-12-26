@@ -71,3 +71,9 @@
 
 @media (max-width: 767px) { .plate { --cut: 15px; } .plate::after { --bolt: linear-gradient(transparent, transparent); } .doom .btn-molten { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .plaque.is-pushed, .clock-flip, .rune { animation: none !important; transition: none; } }
+
+/* ── Footer ────────────────────────────────────────────────── */
+/* Here it is the ground under the lake: still hot at the top, burnt dark further down. */
+.doom .site-foot { --hot: #4a180a; background: linear-gradient(var(--hot), #30110a 5.5rem, #1d0d09 48%, #120b0a); }
+.doom .site-foot::before { background: var(--hot); }
+.doom .foot-bed img:first-child { filter: sepia(0.8) saturate(2.3) hue-rotate(-24deg) brightness(0.6); }

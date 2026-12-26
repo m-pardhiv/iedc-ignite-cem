@@ -6,6 +6,7 @@ import pourUrl from "@/assets/stone/pour.webp";
 import { haloTexture } from "@/components/three/models";
 import { boulder, crackTexture, lavaRock, seeded, type Lava } from "@/components/three/world/rock";
 import { bronze, iron } from "./iron";
+import { keep, pool } from "./land";
 import { EYE } from "./mask";
 import { pressable, useSpace } from "./space";
 
@@ -343,26 +344,30 @@ export const Lake = ({ lava }: { lava: Lava }) => {
     pour.colorSpace = THREE.SRGBColorSpace;
     return { uTime: lava.uTime, uPour: { value: pour }, uCracks: { value: crackTexture() } };
   }, [pour, lava]);
-  const w = edge(-17) * 2.4;
+  const w = edge(-17) * 2.4, shape = useMemo(() => keep("pool", () => pool(edge), edge(0)), [edge]);
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position-z={-6} raycast={none}>
-        <planeGeometry args={[w, 26]} />
-        <shaderMaterial transparent uniforms={uniforms} vertexShader={`varying vec3 vAt; void main(){ vAt = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vAt, 1.0); }`}
-          fragmentShader={`varying vec3 vAt; uniform float uTime; uniform sampler2D uPour; uniform sampler2D uCracks;
+      <mesh geometry={shape} raycast={none}>
+        <shaderMaterial transparent side={THREE.DoubleSide} uniforms={uniforms} vertexShader={`attribute float aRun; varying vec3 vAt; varying float vDown; void main(){ vAt = vec3(position.x, aRun, position.z); vDown = -position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`}
+          fragmentShader={`varying vec3 vAt; varying float vDown; uniform float uTime; uniform sampler2D uPour; uniform sampler2D uCracks;
             void main(){
-              float t = uTime * ${calm ? "0.0" : "1.0"}; vec2 p = vAt.xz * 0.062;
-              vec2 drift = texture2D(uPour, p * 0.6 + t * 0.004).rg * 0.22;
+              float t = uTime * ${calm ? "0.0" : "1.0"}; vec2 p = vAt.xy * 0.062, q = mat2(0.82, 0.57, -0.57, 0.82) * p + 0.31;
+              vec2 drift = texture2D(uPour, q * 0.6 + t * 0.004).rg * 0.22;
               // Plates of cooled crust drift on it, with fire in the gaps between them.
               vec3 big = texture2D(uCracks, p + drift + vec2(t * 0.006, t * 0.003)).rgb, small_ = texture2D(uCracks, p * 2.3 - drift + vec2(t * 0.009, 0.0)).rgb;
-              float flow = texture2D(uPour, p * 1.7 + drift + vec2(0.0, t * 0.02)).g;
+              float flow = texture2D(uPour, q * 1.7 + drift + vec2(0.0, t * 0.02)).g;
               float plate = smoothstep(0.05, 0.3, big.r) * (0.35 + 0.65 * smoothstep(0.04, 0.2, small_.r)) * smoothstep(0.2, 0.55, big.g + (0.5 - flow) * 0.5);
               float heat = clamp((1.0 - plate) * (0.55 + flow * 0.6), 0.0, 1.0);
+              // Over the lip it cools on its way down: more crust, and only the seams still burn.
+              float cool = smoothstep(-0.15, 0.95, vDown), seam = 1.0 - smoothstep(0.02, 0.16, min(big.r, small_.r * 0.8));
+              heat = mix(heat, seam * (0.45 + flow * 0.5), smoothstep(0.1, 0.75, cool)) * (1.0 - cool * 0.45);
               vec3 c = mix(vec3(0.03, 0.007, 0.005), vec3(0.62, 0.075, 0.006), smoothstep(0.05, 0.42, heat));
               c = mix(c, vec3(1.0, 0.3, 0.025), smoothstep(0.4, 0.78, heat));
               c = mix(c, vec3(1.0, 0.68, 0.22), smoothstep(0.82, 1.0, heat));
               float far = 1.0 - smoothstep(-19.0, -5.0, vAt.z);
               c = mix(c, vec3(0.8, 0.17, 0.02), far * 0.85);
+              // The same dark red as the top of the footer, so that one runs into the other.
+              c = mix(c, vec3(0.07, 0.009, 0.003) + c * 0.3, cool);
               gl_FragColor = vec4(c, 1.0 - 0.75 * smoothstep(0.75, 1.0, far));
               #include <colorspace_fragment>
             }`} />

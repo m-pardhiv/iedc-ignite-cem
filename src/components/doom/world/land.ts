@@ -71,6 +71,36 @@ export function cliff(side: 1 | -1, top: number, bottom: number, edge: (z: numbe
   }, 0.13, 0.4 * side);
 }
 
+/**
+ * The lake at the bottom. Its surface comes towards us to an uneven lip, and from there the lava runs down out of sight.
+ * So it has a body from every height, also when we look at it level or from below. `aRun` is the way the lava has come.
+ */
+export function pool(edge: (z: number) => number) {
+  const COLS = 84, FLAT = 14, LIP = 9, FALL = 9, rows = FLAT + LIP + FALL, w = COLS + 1;
+  const pos = new Float32Array(w * (rows + 1) * 3), run = new Float32Array(w * (rows + 1)), index: number[] = [];
+  for (let r = 0, i = 0; r <= rows; r++) for (let c = 0; c <= COLS; c++, i++) {
+    // How far this part of the lip reaches out and hangs down.
+    const u = (c / COLS - 0.5) * 2, x0 = u * edge(1.5) * 1.25, out = (rough(x0 * 0.5 + 20, 2.7) - 0.5) * 2.4, sag = (rough(x0 * 0.62 + 5, 8.1) - 0.5) * 0.9, round = 1.15;
+    let y = 0, z = 0, way = 0;
+    if (r <= FLAT) { const k = r / FLAT; z = lerp(-19, 1.4, k); y = sag * k ** 6; z += out * k ** 4; way = z; }
+    else {
+      const a = (Math.min(r - FLAT, LIP) / LIP) * (Math.PI / 2), down = Math.max(0, r - FLAT - LIP) / FALL;
+      z = 1.4 + out + Math.sin(a) * round + down * 0.5;
+      y = sag - (1 - Math.cos(a)) * round - down * 9;
+      way = 1.4 + out + a * round + down * 9;
+    }
+    pos.set([u * edge(Math.min(z, 1.5)) * 1.25, y, z], i * 3);
+    run[i] = way;
+    if (r < rows && c < COLS) index.push(i, i + w, i + 1, i + 1, i + w, i + w + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("aRun", new THREE.BufferAttribute(run, 1));
+  g.setIndex(index);
+  g.computeBoundingSphere();
+  return g;
+}
+
 /** The far wall, deep in the haze. */
 export function backdrop(top: number, bottom: number, half: number) {
   const r = seeded(17), rows = Math.min(120, Math.ceil((top - bottom) / 2)), COLS = 22;
