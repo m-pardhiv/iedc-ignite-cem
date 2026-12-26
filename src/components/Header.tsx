@@ -240,7 +240,7 @@ const Header = () => {
 
         <div className="glass-row">
           <Link to="/" onClick={() => choose("Home")} className="glass-brand flex items-center gap-2 rounded-full">
-            <span className="glass-logo"><img src={logoImg} alt="IEDC CEM Logo" className="h-7 w-auto object-contain" /></span>
+            <span className="glass-logo"><img src={logoImg} alt="IEDC CEM Logo" className="h-full w-full" /></span>
             <span className="display hidden text-[0.9375rem] sm:block">IEDC Ignite CEM</span>
           </Link>
 

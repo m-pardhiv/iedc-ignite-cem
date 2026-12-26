@@ -28,7 +28,7 @@ const Footer = () => {
         <div className="grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-[1.55fr_0.85fr_1.1fr]">
           <div className="sm:col-span-2 lg:col-span-1">
             <p className="flex items-center gap-4">
-              <span className="foot-logo"><img src={logo} alt="" className="h-9 w-auto object-contain" /></span>
+              <span className="foot-logo"><img src={logo} alt="" className="h-full w-full" /></span>
               <span className="foot-name"><StoneText>IEDC Ignite CEM</StoneText></span>
             </p>
             <p className="mt-5 max-w-[38ch] text-[1.0625rem] leading-relaxed text-white/85">
