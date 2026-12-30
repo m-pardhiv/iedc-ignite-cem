@@ -20,15 +20,36 @@ const moves = (b: Board): Move[] => b.flatMap((m, at) => (m ? [] : (["S", "O"] a
 const wins = (b: Board, { at, letter }: Move, by: Player) => !!findSos(put(b, at, { letter, by }));
 const any = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
-/** Igno finishes an S-O-S when he sees one. Otherwise he plays safe, but takes enough risks that most games get a winner. */
-export function ignoMove(b: Board, risk = 0.3): Move {
+/** How the game ends for whoever moves next if both play perfectly: 1 a win, 0 a draw, -1 a loss. */
+const outlooks = new Map<string, number>();
+function outlook(b: Board): number {
+  const key = b.map((m) => m?.letter ?? ".").join("");
+  let best = outlooks.get(key);
+  if (best === undefined) {
+    best = isFull(b) ? 0 : -1;
+    for (const m of moves(b)) {
+      best = Math.max(best, worth(b, m, "igno"));
+      if (best === 1) break;
+    }
+    outlooks.set(key, best);
+  }
+  return best;
+}
+/** The same, for the player making this move. Who wrote a letter never matters, only what it says. */
+const worth = (b: Board, m: Move, by: Player) => (wins(b, m, by) ? 1 : -outlook(put(b, m.at, { letter: m.letter, by })));
+
+/** Igno reads the game to its end and picks the move that leaves the most ways to go wrong. Now and then he slips, so he can be beaten. */
+export function ignoMove(b: Board, slip = 0.08): Move {
   const all = moves(b), winning = all.filter((m) => wins(b, m, "igno"));
   if (winning.length) return any(winning);
-  const givesAway = (m: Move) => {
-    const next = put(b, m.at, { letter: m.letter, by: "igno" });
-    return moves(next).some((reply) => wins(next, reply, "you"));
-  };
-  const risky = all.filter(givesAway), safe = all.filter((m) => !givesAway(m));
-  const pick = Math.random() < risk ? risky : safe;
-  return any(pick.length ? pick : all);
+  const rated = all.map((m) => ({ m, worth: worth(b, m, "igno") }));
+  const best = Math.max(...rated.map((r) => r.worth));
+  const worse = rated.filter((r) => r.worth < best);
+  if (worse.length && Math.random() < slip) return any(worse).m;
+  const traps = rated.filter((r) => r.worth === best).map(({ m }) => {
+    const next = put(b, m.at, { letter: m.letter, by: "igno" }), replies = moves(next);
+    return { m, odds: replies.filter((r) => worth(next, r, "you") < 0).length / (replies.length || 1) };
+  });
+  const most = Math.max(...traps.map((t) => t.odds));
+  return any(traps.filter((t) => t.odds === most)).m;
 }
